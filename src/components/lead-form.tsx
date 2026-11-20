@@ -1,0 +1,315 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useId, useState, type ReactNode } from "react";
+import { ScoreDetail } from "@/components/score-detail";
+import {
+  budgetLabel,
+  budgetOptions,
+  companySizeLabel,
+  companySizeOptions,
+  emptyLeadDraft,
+  validateLead,
+  type LeadDraft,
+  type LeadErrors,
+  type LeadField,
+} from "@/lib/lead";
+import { submitLead } from "@/lib/leads";
+import type { ScoredLead } from "@/lib/score";
+
+const controlClassName =
+  "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/10 aria-invalid:border-ember";
+
+export function LeadForm() {
+  const [draft, setDraft] = useState<LeadDraft>(emptyLeadDraft);
+  const [errors, setErrors] = useState<LeadErrors>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [submitted, setSubmitted] = useState<ScoredLead | null>(null);
+  const formId = useId();
+
+  function update(field: LeadField, value: string) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = validateLead(draft);
+
+    if (!result.ok) {
+      setSaveError(null);
+      setErrors(result.errors);
+      const firstInvalid = Object.keys(result.errors)[0];
+      if (firstInvalid) {
+        document.getElementById(`${formId}-${firstInvalid}`)?.focus();
+      }
+      return;
+    }
+
+    setPending(true);
+    setSaveError(null);
+    const saved = await submitLead(draft);
+    setPending(false);
+
+    if (!saved.ok) {
+      if (saved.errors) setErrors(saved.errors);
+      setSaveError(saved.message ?? "Could not save this lead. Try again.");
+      return;
+    }
+
+    setErrors({});
+    setSubmitted(saved.lead);
+  }
+
+  if (submitted) {
+    return (
+      <Receipt
+        lead={submitted}
+        onReset={() => {
+          setDraft(emptyLeadDraft());
+          setSubmitted(null);
+        }}
+      />
+    );
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="rounded-2xl border border-line bg-card p-5 shadow-[0_20px_50px_-32px_rgba(28,25,21,0.45)] sm:p-7"
+    >
+      <div className="mb-6">
+        <h2 className="font-serif text-2xl tracking-tight text-foreground">Conversation request</h2>
+        <p className="mt-1.5 text-sm leading-6 text-muted">
+          Seven fields. No account, no attachment. What matters is the problem.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id={`${formId}-name`} label="Name" error={errors.name}>
+          <input
+            id={`${formId}-name`}
+            name="name"
+            autoComplete="name"
+            value={draft.name}
+            onChange={(event) => update("name", event.target.value)}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? `${formId}-name-error` : undefined}
+            className={controlClassName}
+            placeholder="Maya Chen"
+          />
+        </Field>
+
+        <Field id={`${formId}-email`} label="Email" error={errors.email}>
+          <input
+            id={`${formId}-email`}
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={draft.email}
+            onChange={(event) => update("email", event.target.value)}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? `${formId}-email-error` : undefined}
+            className={controlClassName}
+            placeholder="maya@northwind.com"
+          />
+        </Field>
+
+        <Field id={`${formId}-company`} label="Company" error={errors.company}>
+          <input
+            id={`${formId}-company`}
+            name="company"
+            autoComplete="organization"
+            value={draft.company}
+            onChange={(event) => update("company", event.target.value)}
+            aria-invalid={Boolean(errors.company)}
+            aria-describedby={errors.company ? `${formId}-company-error` : undefined}
+            className={controlClassName}
+            placeholder="Northwind"
+          />
+        </Field>
+
+        <Field id={`${formId}-role`} label="Job title" error={errors.role}>
+          <input
+            id={`${formId}-role`}
+            name="role"
+            autoComplete="organization-title"
+            value={draft.role}
+            onChange={(event) => update("role", event.target.value)}
+            aria-invalid={Boolean(errors.role)}
+            aria-describedby={errors.role ? `${formId}-role-error` : undefined}
+            className={controlClassName}
+            placeholder="Head of marketing"
+          />
+        </Field>
+
+        <Field id={`${formId}-companySize`} label="Company size" error={errors.companySize}>
+          <select
+            id={`${formId}-companySize`}
+            name="companySize"
+            value={draft.companySize}
+            onChange={(event) => update("companySize", event.target.value)}
+            aria-invalid={Boolean(errors.companySize)}
+            aria-describedby={errors.companySize ? `${formId}-companySize-error` : undefined}
+            className={controlClassName}
+          >
+            <option value="">Select</option>
+            {companySizeOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <Field id={`${formId}-budget`} label="Budget" error={errors.budget}>
+          <select
+            id={`${formId}-budget`}
+            name="budget"
+            value={draft.budget}
+            onChange={(event) => update("budget", event.target.value)}
+            aria-invalid={Boolean(errors.budget)}
+            aria-describedby={errors.budget ? `${formId}-budget-error` : undefined}
+            className={controlClassName}
+          >
+            <option value="">Select</option>
+            {budgetOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <div className="mt-4">
+        <Field
+          id={`${formId}-need`}
+          label="What do you need to solve?"
+          error={errors.need}
+          hint="One sentence is enough: the problem, what you already tried, and what a good result looks like."
+        >
+          <textarea
+            id={`${formId}-need`}
+            name="need"
+            rows={5}
+            value={draft.need}
+            onChange={(event) => update("need", event.target.value)}
+            aria-invalid={Boolean(errors.need)}
+            aria-describedby={errors.need ? `${formId}-need-error` : `${formId}-need-hint`}
+            className={`${controlClassName} min-h-32 resize-y`}
+            placeholder="Leads come in from the site and from ads, but sales does not know who to call first."
+          />
+        </Field>
+      </div>
+
+      {saveError ? (
+        <p role="alert" className="mt-4 text-sm text-ember">
+          {saveError}
+        </p>
+      ) : null}
+
+      <button
+        type="submit"
+        disabled={pending}
+        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg bg-foreground px-4 text-base font-medium text-card transition hover:bg-ember focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-60"
+      >
+        {pending ? "Saving…" : "Send request"}
+      </button>
+    </form>
+  );
+}
+
+function Field({
+  id,
+  label,
+  error,
+  hint,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-foreground">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-sm text-ember">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="text-sm leading-5 text-muted">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Receipt({ lead, onReset }: { lead: ScoredLead; onReset: () => void }) {
+  const rows = [
+    ["Name", lead.name],
+    ["Email", lead.email],
+    ["Company", lead.company],
+    ["Title", lead.role],
+    ["Size", companySizeLabel(lead.companySize)],
+    ["Budget", budgetLabel(lead.budget)],
+  ] as const;
+
+  return (
+    <section className="rounded-2xl border border-line bg-card p-5 shadow-[0_20px_50px_-32px_rgba(28,25,21,0.45)] sm:p-7">
+      <p className="text-sm font-medium tracking-wide text-ember uppercase">Request received</p>
+      <h2 className="mt-2 font-serif text-3xl tracking-tight text-foreground">
+        {lead.name.split(" ")[0]}, noted.
+      </h2>
+      <p className="mt-3 text-sm leading-6 text-muted">
+        Validation passed. The score below is saved.
+      </p>
+
+      <div className="mt-6">
+        <ScoreDetail score={lead} />
+      </div>
+
+      <dl className="mt-6 divide-y divide-line border-y border-line">
+        {rows.map(([label, value]) => (
+          <div key={label} className="grid grid-cols-[7.5rem_1fr] gap-3 py-3 text-sm">
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="mt-5 text-sm leading-6 text-foreground">{lead.need}</p>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link
+          href="/queue"
+          className="inline-flex h-11 items-center justify-center rounded-lg bg-foreground px-4 text-sm font-medium text-card"
+        >
+          See the queue
+        </Link>
+        <button
+          type="button"
+          onClick={onReset}
+          className="inline-flex h-11 items-center justify-center rounded-lg border border-line px-4 text-sm font-medium text-foreground transition hover:border-foreground"
+        >
+          Send another request
+        </button>
+      </div>
+    </section>
+  );
+}
