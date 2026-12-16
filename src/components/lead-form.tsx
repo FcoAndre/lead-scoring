@@ -18,7 +18,7 @@ import { submitLead } from "@/lib/leads";
 import type { ScoredLead } from "@/lib/score";
 
 const controlClassName =
-  "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/10 aria-invalid:border-ember";
+  "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/20 aria-invalid:border-danger";
 
 export function LeadForm() {
   const [draft, setDraft] = useState<LeadDraft>(emptyLeadDraft);
@@ -83,10 +83,10 @@ export function LeadForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-2xl border border-line bg-card p-5 shadow-[0_20px_50px_-32px_rgba(28,25,21,0.45)] sm:p-7"
+      className="rounded-xl border border-line bg-card p-5 sm:p-7"
     >
       <div className="mb-6">
-        <h2 className="font-serif text-2xl tracking-tight text-foreground">Conversation request</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-navy">Conversation request</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
           Seven fields. No account, no attachment. What matters is the problem.
         </p>
@@ -212,7 +212,7 @@ export function LeadForm() {
       </div>
 
       {saveError ? (
-        <p role="alert" className="mt-4 text-sm text-ember">
+        <p role="alert" className="mt-4 text-sm text-danger">
           {saveError}
         </p>
       ) : null}
@@ -220,7 +220,7 @@ export function LeadForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg bg-foreground px-4 text-base font-medium text-card transition hover:bg-ember focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-60"
+        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg bg-blue px-4 text-base font-medium text-white transition hover:bg-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:opacity-60"
       >
         {pending ? "Saving…" : "Send request"}
       </button>
@@ -243,12 +243,12 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-foreground">
+      <label htmlFor={id} className="text-sm font-medium text-navy">
         {label}
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm text-ember">
+        <p id={`${id}-error`} role="alert" className="text-sm text-danger">
           {error}
         </p>
       ) : hint ? (
@@ -271,9 +271,9 @@ function Receipt({ lead, onReset }: { lead: ScoredLead; onReset: () => void }) {
   ] as const;
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-5 shadow-[0_20px_50px_-32px_rgba(28,25,21,0.45)] sm:p-7">
-      <p className="text-sm font-medium tracking-wide text-ember uppercase">Request received</p>
-      <h2 className="mt-2 font-serif text-3xl tracking-tight text-foreground">
+    <section className="rounded-xl border border-line bg-card p-5 sm:p-7">
+      <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">Request received</p>
+      <h2 className="mt-2 text-3xl font-semibold tracking-tight text-navy">
         {lead.name.split(" ")[0]}, noted.
       </h2>
       <p className="mt-3 text-sm leading-6 text-muted">
@@ -298,14 +298,14 @@ function Receipt({ lead, onReset }: { lead: ScoredLead; onReset: () => void }) {
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
           href="/queue"
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-foreground px-4 text-sm font-medium text-card"
+          className="inline-flex h-11 items-center justify-center rounded-lg bg-blue px-4 text-sm font-medium text-white transition hover:bg-navy"
         >
           See the queue
         </Link>
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex h-11 items-center justify-center rounded-lg border border-line px-4 text-sm font-medium text-foreground transition hover:border-foreground"
+          className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-medium text-navy transition hover:border-navy"
         >
           Send another request
         </button>

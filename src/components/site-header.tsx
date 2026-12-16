@@ -1,13 +1,27 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function SiteHeader({ current }: { current: "home" | "form" | "queue" }) {
   const linkClass = (active: boolean) =>
-    active ? "text-foreground" : "text-muted hover:text-foreground";
+    active ? "font-medium text-navy" : "text-muted hover:text-navy";
 
   return (
-    <header className="flex items-center justify-between gap-4">
-      <Link href="/" className="font-serif text-xl tracking-tight">
-        FAS
+    <header className="flex items-center justify-between gap-6">
+      <Link href="/" className="flex items-center gap-3">
+        <Image
+          src="/brand/logo-primary.png"
+          alt=""
+          width={531}
+          height={590}
+          priority
+          className="h-10 w-auto"
+        />
+        <span className="flex flex-col leading-none">
+          <span className="text-[1.2rem] font-semibold tracking-tight text-navy">FAS</span>
+          <span className="mt-1 text-[10px] font-medium tracking-[0.14em] text-muted uppercase">
+            Digital Marketing
+          </span>
+        </span>
       </Link>
       <nav className="flex items-center gap-5 text-sm">
         <Link href="/form" className={linkClass(current === "form")}>

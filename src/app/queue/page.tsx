@@ -17,8 +17,10 @@ export default async function QueuePage() {
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 py-8 sm:px-8 sm:py-12">
       <SiteHeader current="queue" />
       <main className="mt-12">
-        <p className="text-sm font-medium tracking-wide text-ember uppercase">Scoring</p>
-        <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">Queue by score</h1>
+        <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">Scoring</p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-navy sm:text-5xl">
+          Queue by score
+        </h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-muted">
           Validation only lets a complete request through. The score adds budget, company size,
           title, and the problem. In the problem, words such as automation, funnel, urgency, and
@@ -27,7 +29,7 @@ export default async function QueuePage() {
         {result.ok ? (
           <LeadBoard leads={result.leads} />
         ) : (
-          <p className="mt-8 text-sm text-ember">{result.message}</p>
+          <p className="mt-8 text-sm text-danger">{result.message}</p>
         )}
       </main>
     </div>

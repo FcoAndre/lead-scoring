@@ -15,7 +15,9 @@ const barClassName = {
 export function ScoreBadge({ score }: { score: LeadScore }) {
   return (
     <div className="flex items-end gap-3">
-      <p className="font-serif text-5xl leading-none tabular-nums tracking-tight">{score.score}</p>
+      <p className="text-5xl leading-none font-semibold text-navy tabular-nums tracking-tight">
+        {score.score}
+      </p>
       <p
         className={`mb-1 rounded-full px-2.5 py-1 text-xs font-medium tracking-wide uppercase ${bandClassName[score.band]}`}
       >

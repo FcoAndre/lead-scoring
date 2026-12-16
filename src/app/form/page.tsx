@@ -29,10 +29,10 @@ export default function FormPage() {
 
       <main className="mt-12 grid flex-1 items-start gap-12 lg:mt-16 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-16">
         <section>
-          <p className="text-sm font-medium tracking-wide text-ember uppercase">
+          <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">
             Before the first conversation
           </p>
-          <h1 className="mt-3 max-w-xl font-serif text-4xl leading-[1.1] tracking-tight text-foreground sm:text-5xl">
+          <h1 className="mt-3 max-w-xl text-4xl leading-[1.1] font-semibold tracking-tight text-navy sm:text-5xl">
             Tell us what the company needs to solve.
           </h1>
           <p className="mt-5 max-w-md text-base leading-7 text-muted">
@@ -43,11 +43,11 @@ export default function FormPage() {
           <ol className="mt-10 space-y-5">
             {signals.map((signal, index) => (
               <li key={signal.title} className="flex gap-4">
-                <span className="mt-0.5 font-serif text-lg text-ember tabular-nums">
+                <span className="mt-0.5 text-lg font-semibold text-blue tabular-nums">
                   0{index + 1}
                 </span>
                 <div>
-                  <p className="font-medium text-foreground">{signal.title}</p>
+                  <p className="font-medium text-navy">{signal.title}</p>
                   <p className="mt-1 text-sm leading-6 text-muted">{signal.text}</p>
                 </div>
               </li>

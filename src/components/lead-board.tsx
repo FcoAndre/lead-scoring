@@ -17,14 +17,14 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
 export function LeadBoard({ leads }: { leads: ScoredLead[] }) {
   if (leads.length === 0) {
     return (
-      <section className="mt-10 rounded-2xl border border-line bg-card p-6 sm:p-8">
-        <h2 className="font-serif text-3xl tracking-tight">The queue is still empty.</h2>
+      <section className="mt-10 rounded-xl border border-line bg-card p-6 sm:p-8">
+        <h2 className="text-3xl font-semibold tracking-tight text-navy">The queue is still empty.</h2>
         <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
           Each valid submission is saved and shows up here with its score.
         </p>
         <Link
           href="/form"
-          className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-foreground px-4 text-sm font-medium text-card"
+          className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-blue px-4 text-sm font-medium text-white transition hover:bg-navy"
         >
           Send a request
         </Link>
@@ -40,11 +40,11 @@ export function LeadBoard({ leads }: { leads: ScoredLead[] }) {
       </p>
       <ol className="mt-4 space-y-4">
         {leads.map((lead, index) => (
-          <li key={lead.id} className="rounded-2xl border border-line bg-card p-5 sm:p-6">
+          <li key={lead.id} className="rounded-xl border border-line bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-sm tabular-nums text-muted">#{index + 1}</p>
-                <h2 className="mt-1 font-serif text-2xl tracking-tight">{lead.name}</h2>
+                <h2 className="mt-1 text-2xl font-semibold tracking-tight text-navy">{lead.name}</h2>
                 <p className="mt-1 text-sm text-muted">
                   {lead.role} · {lead.company}
                 </p>
