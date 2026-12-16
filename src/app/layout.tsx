@@ -13,7 +13,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Brasa — lead qualification",
+  title: "FAS — lead qualification",
   description: "A form to understand a lead's request before prioritizing the sales conversation.",
 };
 

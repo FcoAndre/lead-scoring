@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { listLeads } from "@/lib/leads";
 
 export const metadata: Metadata = {
-  title: "Queue — Brasa",
+  title: "Queue — FAS",
   description: "Leads sorted by qualification score.",
 };
 
