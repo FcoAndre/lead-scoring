@@ -13,8 +13,8 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "FAS — lead qualification",
-  description: "A form to understand a lead's request before prioritizing the sales conversation.",
+  title: "FAS Digital Marketing",
+  description: "The Marketing Hub for FAS Digital Marketing.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

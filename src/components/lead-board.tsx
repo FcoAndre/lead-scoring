@@ -23,7 +23,7 @@ export function LeadBoard({ leads }: { leads: ScoredLead[] }) {
           Each valid submission is saved and shows up here with its score.
         </p>
         <Link
-          href="/"
+          href="/form"
           className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-foreground px-4 text-sm font-medium text-card"
         >
           Send a request

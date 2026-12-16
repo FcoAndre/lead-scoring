@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function SiteHeader({ current }: { current: "form" | "queue" }) {
+export function SiteHeader({ current }: { current: "home" | "form" | "queue" }) {
   const linkClass = (active: boolean) =>
     active ? "text-foreground" : "text-muted hover:text-foreground";
 
@@ -10,7 +10,7 @@ export function SiteHeader({ current }: { current: "form" | "queue" }) {
         FAS
       </Link>
       <nav className="flex items-center gap-5 text-sm">
-        <Link href="/" className={linkClass(current === "form")}>
+        <Link href="/form" className={linkClass(current === "form")}>
           Form
         </Link>
         <Link href="/queue" className={linkClass(current === "queue")}>
