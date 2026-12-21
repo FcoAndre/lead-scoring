@@ -1,5 +1,6 @@
 "use server";
 
+import { upsertHubSpotContact } from "@/lib/hubspot";
 import { validateLead, type Budget, type CompanySize, type LeadDraft, type LeadErrors } from "@/lib/lead";
 import { createSupabase } from "@/lib/supabase";
 import { scoreLead, type Band, type ScoreFactor, type ScoredLead } from "@/lib/score";
@@ -42,7 +43,7 @@ function toLead(row: LeadRow): ScoredLead {
   };
 }
 
-export async function submitLead(draft: LeadDraft): Promise<SubmitResult> {
+async function saveLead(draft: LeadDraft): Promise<SubmitResult> {
   const result = validateLead(draft);
   if (!result.ok) return result;
 
@@ -73,6 +74,29 @@ export async function submitLead(draft: LeadDraft): Promise<SubmitResult> {
   }
 
   return { ok: true, lead: toLead(data as LeadRow) };
+}
+
+export async function submitLead(draft: LeadDraft): Promise<SubmitResult> {
+  return saveLead(draft);
+}
+
+export async function submitHubSpotLead(draft: LeadDraft): Promise<SubmitResult> {
+  const result = validateLead(draft);
+  if (!result.ok) return result;
+
+  const score = scoreLead(result.lead);
+  const pushed = await upsertHubSpotContact(result.lead, score);
+  if (!pushed.ok) return pushed;
+
+  const saved = await saveLead(result.lead);
+  if (!saved.ok) {
+    return {
+      ok: false,
+      message: "The contact reached HubSpot, but the queue did not save this lead. Try again.",
+    };
+  }
+
+  return saved;
 }
 
 export async function listLeads(): Promise<

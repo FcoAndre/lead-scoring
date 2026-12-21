@@ -14,13 +14,13 @@ import {
   type LeadErrors,
   type LeadField,
 } from "@/lib/lead";
-import { submitLead } from "@/lib/leads";
+import { submitHubSpotLead, submitLead } from "@/lib/leads";
 import type { ScoredLead } from "@/lib/score";
 
 const controlClassName =
   "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/20 aria-invalid:border-danger";
 
-export function LeadForm() {
+export function LeadForm({ destination = "queue" }: { destination?: "queue" | "hubspot" }) {
   const [draft, setDraft] = useState<LeadDraft>(emptyLeadDraft);
   const [errors, setErrors] = useState<LeadErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export function LeadForm() {
 
     setPending(true);
     setSaveError(null);
-    const saved = await submitLead(draft);
+    const saved = destination === "hubspot" ? await submitHubSpotLead(draft) : await submitLead(draft);
     setPending(false);
 
     if (!saved.ok) {
@@ -71,6 +71,7 @@ export function LeadForm() {
     return (
       <Receipt
         lead={submitted}
+        destination={destination}
         onReset={() => {
           setDraft(emptyLeadDraft());
           setSubmitted(null);
@@ -88,7 +89,9 @@ export function LeadForm() {
       <div className="mb-6">
         <h2 className="text-2xl font-semibold tracking-tight text-navy">Conversation request</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
-          Seven fields. No account, no attachment. What matters is the problem.
+          {destination === "hubspot"
+            ? "Seven fields. A valid request is scored and sent to HubSpot."
+            : "Seven fields. No account, no attachment. What matters is the problem."}
         </p>
       </div>
 
@@ -260,7 +263,15 @@ function Field({
   );
 }
 
-function Receipt({ lead, onReset }: { lead: ScoredLead; onReset: () => void }) {
+function Receipt({
+  lead,
+  destination,
+  onReset,
+}: {
+  lead: ScoredLead;
+  destination: "queue" | "hubspot";
+  onReset: () => void;
+}) {
   const rows = [
     ["Name", lead.name],
     ["Email", lead.email],
@@ -277,7 +288,9 @@ function Receipt({ lead, onReset }: { lead: ScoredLead; onReset: () => void }) {
         {lead.name.split(" ")[0]}, noted.
       </h2>
       <p className="mt-3 text-sm leading-6 text-muted">
-        Validation passed. The score below is saved.
+        {destination === "hubspot"
+          ? "Validation passed. The score below is saved, and the contact was sent to HubSpot."
+          : "Validation passed. The score below is saved."}
       </p>
 
       <div className="mt-6">

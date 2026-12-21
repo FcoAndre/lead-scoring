@@ -15,6 +15,11 @@ const pages = [
     text: "A short request. The score is saved before the first conversation.",
   },
   {
+    href: "/form2",
+    title: "Form 2",
+    text: "The same request, scored and sent to HubSpot.",
+  },
+  {
     href: "/queue",
     title: "Queue",
     text: "Leads sorted by score, from hot to cold.",

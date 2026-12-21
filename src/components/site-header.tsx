@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export function SiteHeader({ current }: { current: "home" | "form" | "queue" }) {
+export function SiteHeader({ current }: { current: "home" | "form" | "form2" | "queue" }) {
   const linkClass = (active: boolean) =>
     active ? "font-medium text-navy" : "text-muted hover:text-navy";
 
@@ -23,9 +23,12 @@ export function SiteHeader({ current }: { current: "home" | "form" | "queue" }) 
           </span>
         </span>
       </Link>
-      <nav className="flex items-center gap-5 text-sm">
+      <nav className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 text-sm">
         <Link href="/form" className={linkClass(current === "form")}>
           Form
+        </Link>
+        <Link href="/form2" className={linkClass(current === "form2")}>
+          Form 2
         </Link>
         <Link href="/queue" className={linkClass(current === "queue")}>
           Queue

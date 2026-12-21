@@ -1,3 +1,15 @@
+# FAS Marketing Hub
+
+The form, the HubSpot form, and the scored queue for FAS Digital Marketing.
+
+- `/form` saves a scored request to the queue.
+- `/form2` uses the same fields, saves the score, and creates or updates the HubSpot contact.
+- `/queue` lists saved leads from hot to cold.
+
+## HubSpot on Form 2
+
+Form 2 reads `HUBSPOT_ACCESS_TOKEN` on the server. Use a HubSpot service key with `crm.objects.contacts.read` and `crm.objects.contacts.write`. The existing queue still uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
