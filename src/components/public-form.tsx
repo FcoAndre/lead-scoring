@@ -58,7 +58,11 @@ export function PublicForm({ form }: { form: FormDefinition }) {
       <section className="rounded-xl border border-line bg-card p-5 sm:p-7">
         <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">Response received</p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight text-navy">Thank you.</h2>
-        <p className="mt-3 text-sm leading-6 text-muted">Your answers were saved.</p>
+        <p className="mt-3 text-sm leading-6 text-muted">
+          {form.fields.some((field) => field.crmProperty)
+            ? "Your answers were saved and sent to HubSpot."
+            : "Your answers were saved."}
+        </p>
       </section>
     );
   }
@@ -121,7 +125,7 @@ export function PublicForm({ form }: { form: FormDefinition }) {
                   <option value="">Select</option>
                   {field.options.map((option) => (
                     <option key={option} value={option}>
-                      {option}
+                      {field.optionLabels[option] ?? option}
                     </option>
                   ))}
                 </select>

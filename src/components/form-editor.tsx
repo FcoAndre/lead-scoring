@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { CopyLink } from "@/components/copy-link";
 import {
+  applyCrmField,
   fieldTypes,
   newField,
   publicFormPath,
   slugify,
+  type CrmContactField,
   type FieldType,
   type FormDefinition,
   type FormDraft,
@@ -19,7 +21,15 @@ import { updateForm } from "@/lib/forms";
 const controlClassName =
   "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/20 aria-invalid:border-danger";
 
-export function FormEditor({ form }: { form: FormDefinition }) {
+export function FormEditor({
+  form,
+  crmFields,
+  crmError,
+}: {
+  form: FormDefinition;
+  crmFields: CrmContactField[];
+  crmError: string | null;
+}) {
   const [draft, setDraft] = useState<FormDraft>({
     title: form.title,
     slug: form.slug,
@@ -43,6 +53,29 @@ export function FormEditor({ form }: { form: FormDefinition }) {
       fields: current.fields.map((field) => (field.id === id ? { ...field, ...patch } : field)),
     }));
     setSaved(false);
+  }
+
+  function mapField(id: string, crmProperty: string) {
+    const crm = crmFields.find((field) => field.name === crmProperty);
+    setDraft((current) => ({
+      ...current,
+      fields: current.fields.map((field) => {
+        if (field.id !== id) return field;
+        if (!crm) return { ...field, crmProperty: "" };
+        const next = applyCrmField(field, crm);
+        return {
+          ...next,
+          label: field.crmProperty || !field.label.trim() || field.label === "New field" ? crm.label : field.label,
+        };
+      }),
+    }));
+    setSaved(false);
+  }
+
+  function addCrmField(crmProperty: string) {
+    const crm = crmFields.find((field) => field.name === crmProperty);
+    if (!crm) return;
+    update("fields", [...draft.fields, applyCrmField(newField({ required: crm.name === "email" }), crm)]);
   }
 
   function moveField(id: string, direction: -1 | 1) {
@@ -126,18 +159,46 @@ export function FormEditor({ form }: { form: FormDefinition }) {
         </div>
 
         <div className="mt-8">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-xl font-semibold tracking-tight text-navy">Fields</h2>
-            <button
-              type="button"
-              onClick={() =>
-                update("fields", [...draft.fields, newField({ label: "New field", required: false })])
-              }
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-line bg-white px-3 text-sm font-medium text-navy transition hover:border-navy"
-            >
-              Add field
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {crmFields.length > 0 ? (
+                <select
+                  defaultValue=""
+                  onChange={(event) => {
+                    addCrmField(event.target.value);
+                    event.target.value = "";
+                  }}
+                  className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-navy"
+                >
+                  <option value="">Add HubSpot field</option>
+                  {crmFields
+                    .filter((crm) => !draft.fields.some((field) => field.crmProperty === crm.name))
+                    .map((crm) => (
+                      <option key={crm.name} value={crm.name}>
+                        {crm.label}
+                      </option>
+                    ))}
+                </select>
+              ) : null}
+              <button
+                type="button"
+                onClick={() =>
+                  update("fields", [...draft.fields, newField({ label: "New field", required: false })])
+                }
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-line bg-white px-3 text-sm font-medium text-navy transition hover:border-navy"
+              >
+                Add field
+              </button>
+            </div>
           </div>
+          {crmError ? <p className="mt-2 text-sm text-danger">{crmError}</p> : null}
+          {crmFields.length > 0 ? (
+            <p className="mt-2 text-sm leading-6 text-muted">
+              {crmFields.length} HubSpot contact fields are available. Map Email if this form should
+              sync.
+            </p>
+          ) : null}
           {errors.fields ? <p className="mt-2 text-sm text-danger">{errors.fields}</p> : null}
 
           <ol className="mt-4 space-y-4">
@@ -154,6 +215,31 @@ export function FormEditor({ form }: { form: FormDefinition }) {
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
+                    <span className="text-sm font-medium text-navy">HubSpot field</span>
+                    <select
+                      value={field.crmProperty}
+                      onChange={(event) => mapField(field.id, event.target.value)}
+                      className={controlClassName}
+                    >
+                      <option value="">Do not sync</option>
+                      {field.crmProperty && !crmFields.some((crm) => crm.name === field.crmProperty) ? (
+                        <option value={field.crmProperty}>{field.crmProperty}</option>
+                      ) : null}
+                      {crmFields.map((crm) => (
+                        <option
+                          key={crm.name}
+                          value={crm.name}
+                          disabled={
+                            crm.name !== field.crmProperty &&
+                            draft.fields.some((item) => item.crmProperty === crm.name)
+                          }
+                        >
+                          {crm.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1.5 sm:col-span-2">
                     <span className="text-sm font-medium text-navy">Type</span>
                     <select
                       value={field.type}
