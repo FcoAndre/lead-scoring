@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FormEditor } from "@/components/form-editor";
 import { SiteHeader } from "@/components/site-header";
 import { getForm, listSubmissions } from "@/lib/forms";
+import { listHubSpotContactFields } from "@/lib/hubspot";
 
 export const metadata: Metadata = {
   title: "Edit form — FAS",
@@ -27,6 +28,7 @@ export default async function FormEditorPage({
   if (!result.ok) notFound();
 
   const submissions = await listSubmissions(id);
+  const crm = await listHubSpotContactFields();
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-8 sm:px-8 sm:py-12">
@@ -43,11 +45,15 @@ export default async function FormEditorPage({
           </Link>
         </div>
         <p className="mt-4 max-w-xl text-base leading-7 text-muted">
-          Edit the fields, save, then share the public link.
+          Map each field to a HubSpot contact property, save, then share the public link.
         </p>
 
         <div className="mt-10">
-          <FormEditor form={result.form} />
+          <FormEditor
+            form={result.form}
+            crmFields={crm.ok ? crm.fields : []}
+            crmError={crm.ok ? null : crm.message}
+          />
         </div>
 
         <section className="mt-10">

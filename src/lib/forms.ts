@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import {
   defaultFormDraft,
+  formNeedsHubSpotSync,
+  hubSpotPropertiesFromAnswers,
   parseFields,
   publicFormPath,
   slugify,
@@ -14,6 +16,7 @@ import {
   type FormErrors,
   type FormSubmission,
 } from "@/lib/form";
+import { upsertHubSpotProperties } from "@/lib/hubspot";
 import { createSupabase } from "@/lib/supabase";
 
 type FormRow = {
@@ -246,6 +249,16 @@ export async function submitForm(
 
   const checked = validateAnswers(loaded.form.fields, answers);
   if (!checked.ok) return checked;
+
+  if (formNeedsHubSpotSync(loaded.form.fields)) {
+    const mapped = hubSpotPropertiesFromAnswers(loaded.form.fields, checked.answers);
+    if (!mapped.email) {
+      return { ok: false, message: "This form needs an email field before it can sync to HubSpot." };
+    }
+
+    const pushed = await upsertHubSpotProperties(mapped.email, mapped.properties);
+    if (!pushed.ok) return pushed;
+  }
 
   try {
     const supabase = createSupabase();

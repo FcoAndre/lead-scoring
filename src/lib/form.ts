@@ -17,6 +17,16 @@ export type FormField = {
   required: boolean;
   placeholder: string;
   options: string[];
+  optionLabels: Record<string, string>;
+  crmProperty: string;
+};
+
+export type CrmContactField = {
+  name: string;
+  label: string;
+  type: string;
+  fieldType: string;
+  options: { label: string; value: string }[];
 };
 
 export type FormDraft = {
@@ -84,6 +94,43 @@ export function newField(partial?: Partial<FormField>): FormField {
     required: partial?.required ?? false,
     placeholder: partial?.placeholder ?? "",
     options: partial?.options ?? [],
+    optionLabels: partial?.optionLabels ?? {},
+    crmProperty: partial?.crmProperty ?? "",
+  };
+}
+
+export function fieldTypeFromCrm(field: CrmContactField): FieldType {
+  if (field.name === "email" || field.name === "work_email") return "email";
+  if (field.fieldType === "phonenumber" || field.name === "phone" || field.name === "mobilephone" || field.name === "fax") {
+    return "phone";
+  }
+  if (field.fieldType === "textarea" || field.name === "message" || field.name === "address") return "textarea";
+  if (field.type === "number" || field.fieldType === "number") return "number";
+  if (field.fieldType === "booleancheckbox" || field.type === "bool") return "checkbox";
+  if (field.type === "enumeration" || field.options.length > 0) return "select";
+  return "text";
+}
+
+export function applyCrmField(field: FormField, crm: CrmContactField | undefined): FormField {
+  if (!crm) {
+    return { ...field, crmProperty: "", optionLabels: field.type === "select" ? field.optionLabels : {} };
+  }
+
+  const type = fieldTypeFromCrm(crm);
+  const options = type === "select" ? crm.options.map((option) => option.value) : [];
+  const optionLabels =
+    type === "select"
+      ? Object.fromEntries(crm.options.map((option) => [option.value, option.label]))
+      : {};
+
+  return {
+    ...field,
+    crmProperty: crm.name,
+    label: field.label.trim() ? field.label : crm.label,
+    type,
+    options,
+    optionLabels,
+    placeholder: field.placeholder,
   };
 }
 
@@ -93,12 +140,26 @@ export function defaultFormDraft(): FormDraft {
     slug: "untitled-form",
     description: "",
     fields: [
-      newField({ label: "Name", type: "text", required: true, placeholder: "Maya Chen" }),
+      newField({
+        label: "First name",
+        type: "text",
+        required: true,
+        placeholder: "Maya",
+        crmProperty: "firstname",
+      }),
+      newField({
+        label: "Last name",
+        type: "text",
+        required: true,
+        placeholder: "Chen",
+        crmProperty: "lastname",
+      }),
       newField({
         label: "Email",
         type: "email",
         required: true,
         placeholder: "maya@northwind.com",
+        crmProperty: "email",
       }),
     ],
   };
@@ -117,6 +178,18 @@ export function parseFields(value: unknown): FormField[] {
     if (typeof field.id !== "string" || typeof field.label !== "string") return [];
     if (typeof field.type !== "string" || !isFieldType(field.type)) return [];
 
+    const options = Array.isArray(field.options)
+      ? field.options.filter((option): option is string => typeof option === "string")
+      : [];
+    const optionLabels =
+      field.optionLabels && typeof field.optionLabels === "object" && !Array.isArray(field.optionLabels)
+        ? Object.fromEntries(
+            Object.entries(field.optionLabels).flatMap(([key, value]) =>
+              typeof value === "string" ? [[key, value]] : [],
+            ),
+          )
+        : {};
+
     return [
       {
         id: field.id,
@@ -124,9 +197,9 @@ export function parseFields(value: unknown): FormField[] {
         type: field.type,
         required: Boolean(field.required),
         placeholder: typeof field.placeholder === "string" ? field.placeholder : "",
-        options: Array.isArray(field.options)
-          ? field.options.filter((option): option is string => typeof option === "string")
-          : [],
+        options,
+        optionLabels,
+        crmProperty: typeof field.crmProperty === "string" ? field.crmProperty : "",
       },
     ];
   });
@@ -176,9 +249,20 @@ export function validateFormDraft(
       ...field,
       label,
       placeholder,
+      crmProperty: field.crmProperty.trim(),
       options: field.type === "select" ? options : [],
+      optionLabels: field.type === "select" ? field.optionLabels : {},
     };
   });
+
+  const mapped = fields.map((field) => field.crmProperty).filter(Boolean);
+  if (new Set(mapped).size !== mapped.length) {
+    errors.fields = "Each HubSpot field can be used only once.";
+  }
+
+  if (mapped.length > 0 && !fields.some((field) => field.crmProperty === "email")) {
+    errors.fields = "Map one field to Email so HubSpot can sync the contact.";
+  }
 
   if (Object.keys(fieldErrors).length > 0) {
     errors.fieldErrors = fieldErrors;
@@ -236,6 +320,13 @@ export function validateAnswers(
       errors[field.id] = "Select one of the listed options.";
     }
 
+    if (
+      (field.crmProperty === "email" || field.crmProperty === "work_email" || field.type === "email") &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)
+    ) {
+      errors[field.id] = "Enter a valid email.";
+    }
+
     cleaned[field.id] = raw;
   }
 
@@ -244,4 +335,33 @@ export function validateAnswers(
   }
 
   return { ok: true, answers: cleaned };
+}
+
+export function formNeedsHubSpotSync(fields: FormField[]) {
+  return fields.some((field) => field.crmProperty);
+}
+
+export function hubSpotPropertiesFromAnswers(
+  fields: FormField[],
+  answers: Record<string, string>,
+) {
+  const properties: Record<string, string> = {};
+  let email = "";
+
+  for (const field of fields) {
+    if (!field.crmProperty) continue;
+    const raw = answers[field.id] ?? "";
+
+    if (field.type === "checkbox") {
+      properties[field.crmProperty] = raw === "yes" ? "true" : "false";
+    } else if (raw) {
+      properties[field.crmProperty] = raw;
+    }
+
+    if (field.crmProperty === "email") {
+      email = raw;
+    }
+  }
+
+  return { email, properties };
 }
