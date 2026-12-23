@@ -1,14 +1,15 @@
 # FAS Marketing Hub
 
-The form, the HubSpot form, and the scored queue for FAS Digital Marketing.
+The form, the HubSpot form, the scored queue, and the form builder for FAS Digital Marketing.
 
 - `/form` saves a scored request to the queue.
 - `/form2` uses the same fields, saves the score, and creates or updates the HubSpot contact.
 - `/queue` lists saved leads from hot to cold.
+- `/formbuilder` creates forms. Each form keeps a public link at `/forms/[slug]`.
 
 ## HubSpot on Form 2
 
-Form 2 reads `HUBSPOT_ACCESS_TOKEN` on the server. Use a HubSpot service key with `crm.objects.contacts.read` and `crm.objects.contacts.write`. This HubSpot account requires `hs_legal_basis` before it will create a contact. Form 2 sets that to Legitimate interest - Lead when the contact is new or the field is empty. The existing queue still uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+Form 2 reads `HUBSPOT_ACCESS_TOKEN` on the server. Use a HubSpot service key with `crm.objects.contacts.read` and `crm.objects.contacts.write`. This HubSpot account requires `hs_legal_basis` before it will create a contact. Form 2 sets that to Legitimate interest - Lead when the contact is new or the field is empty. The queue and the form builder use `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 

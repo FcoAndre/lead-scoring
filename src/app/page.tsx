@@ -24,6 +24,11 @@ const pages = [
     title: "Queue",
     text: "Leads sorted by score, from hot to cold.",
   },
+  {
+    href: "/formbuilder",
+    title: "Form builder",
+    text: "Build a form and keep a public link for each one.",
+  },
 ];
 
 export default function Home() {
