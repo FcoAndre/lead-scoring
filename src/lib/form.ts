@@ -1,0 +1,247 @@
+export const fieldTypes = [
+  { value: "text", label: "Short text" },
+  { value: "email", label: "Email" },
+  { value: "phone", label: "Phone" },
+  { value: "number", label: "Number" },
+  { value: "textarea", label: "Long text" },
+  { value: "select", label: "Dropdown" },
+  { value: "checkbox", label: "Checkbox" },
+] as const;
+
+export type FieldType = (typeof fieldTypes)[number]["value"];
+
+export type FormField = {
+  id: string;
+  label: string;
+  type: FieldType;
+  required: boolean;
+  placeholder: string;
+  options: string[];
+};
+
+export type FormDraft = {
+  title: string;
+  slug: string;
+  description: string;
+  fields: FormField[];
+};
+
+export type FormDefinition = FormDraft & {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FormSubmission = {
+  id: string;
+  createdAt: string;
+  answers: Record<string, string>;
+};
+
+export type FormErrors = {
+  title?: string;
+  slug?: string;
+  description?: string;
+  fields?: string;
+  fieldErrors?: Record<string, string>;
+};
+
+export type AnswerErrors = Record<string, string>;
+
+const fieldTypeValues = new Set<string>(fieldTypes.map((item) => item.value));
+const reservedSlugs = new Set([
+  "form",
+  "form2",
+  "formbuilder",
+  "forms",
+  "painel",
+  "queue",
+]);
+
+export function fieldTypeLabel(type: FieldType) {
+  return fieldTypes.find((item) => item.value === type)?.label ?? type;
+}
+
+export function slugify(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+export function publicFormPath(slug: string) {
+  return `/forms/${slug}`;
+}
+
+export function newField(partial?: Partial<FormField>): FormField {
+  return {
+    id: partial?.id ?? crypto.randomUUID(),
+    label: partial?.label ?? "",
+    type: partial?.type ?? "text",
+    required: partial?.required ?? false,
+    placeholder: partial?.placeholder ?? "",
+    options: partial?.options ?? [],
+  };
+}
+
+export function defaultFormDraft(): FormDraft {
+  return {
+    title: "Untitled form",
+    slug: "untitled-form",
+    description: "",
+    fields: [
+      newField({ label: "Name", type: "text", required: true, placeholder: "Maya Chen" }),
+      newField({
+        label: "Email",
+        type: "email",
+        required: true,
+        placeholder: "maya@northwind.com",
+      }),
+    ],
+  };
+}
+
+function isFieldType(value: string): value is FieldType {
+  return fieldTypeValues.has(value);
+}
+
+export function parseFields(value: unknown): FormField[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const field = item as Partial<FormField>;
+    if (typeof field.id !== "string" || typeof field.label !== "string") return [];
+    if (typeof field.type !== "string" || !isFieldType(field.type)) return [];
+
+    return [
+      {
+        id: field.id,
+        label: field.label,
+        type: field.type,
+        required: Boolean(field.required),
+        placeholder: typeof field.placeholder === "string" ? field.placeholder : "",
+        options: Array.isArray(field.options)
+          ? field.options.filter((option): option is string => typeof option === "string")
+          : [],
+      },
+    ];
+  });
+}
+
+export function validateFormDraft(
+  draft: FormDraft,
+): { ok: true; form: FormDraft } | { ok: false; errors: FormErrors } {
+  const errors: FormErrors = {};
+  const fieldErrors: Record<string, string> = {};
+  const title = draft.title.trim();
+  const slug = slugify(draft.slug || draft.title);
+  const description = draft.description.trim();
+
+  if (title.length < 2) {
+    errors.title = "Enter a form title.";
+  } else if (title.length > 120) {
+    errors.title = "Keep the title under 120 characters.";
+  }
+
+  if (!slug) {
+    errors.slug = "Enter a public link slug.";
+  } else if (reservedSlugs.has(slug)) {
+    errors.slug = "That slug is reserved. Choose another public link.";
+  }
+
+  if (description.length > 400) {
+    errors.description = "Keep the description under 400 characters.";
+  }
+
+  if (draft.fields.length === 0) {
+    errors.fields = "Add at least one field.";
+  }
+
+  const fields = draft.fields.map((field) => {
+    const label = field.label.trim();
+    const placeholder = field.placeholder.trim();
+    const options = field.options.map((option) => option.trim()).filter(Boolean);
+
+    if (label.length < 1) {
+      fieldErrors[field.id] = "Give this field a label.";
+    } else if (field.type === "select" && options.length < 2) {
+      fieldErrors[field.id] = "A dropdown needs at least two options.";
+    }
+
+    return {
+      ...field,
+      label,
+      placeholder,
+      options: field.type === "select" ? options : [],
+    };
+  });
+
+  if (Object.keys(fieldErrors).length > 0) {
+    errors.fieldErrors = fieldErrors;
+    errors.fields = errors.fields ?? "Fix the highlighted fields.";
+  }
+
+  if (errors.title || errors.slug || errors.description || errors.fields) {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    form: { title, slug, description, fields },
+  };
+}
+
+export function validateAnswers(
+  fields: FormField[],
+  answers: Record<string, string>,
+): { ok: true; answers: Record<string, string> } | { ok: false; errors: AnswerErrors } {
+  const errors: AnswerErrors = {};
+  const cleaned: Record<string, string> = {};
+
+  for (const field of fields) {
+    const raw = (answers[field.id] ?? "").trim();
+
+    if (field.type === "checkbox") {
+      const checked = raw === "yes";
+      if (field.required && !checked) {
+        errors[field.id] = "Check this box to continue.";
+      }
+      cleaned[field.id] = checked ? "yes" : "no";
+      continue;
+    }
+
+    if (field.required && raw.length === 0) {
+      errors[field.id] = "This field is required.";
+      continue;
+    }
+
+    if (!raw) {
+      cleaned[field.id] = "";
+      continue;
+    }
+
+    if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+      errors[field.id] = "Enter a valid email.";
+    }
+
+    if (field.type === "number" && Number.isNaN(Number(raw))) {
+      errors[field.id] = "Enter a number.";
+    }
+
+    if (field.type === "select" && !field.options.includes(raw)) {
+      errors[field.id] = "Select one of the listed options.";
+    }
+
+    cleaned[field.id] = raw;
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  return { ok: true, answers: cleaned };
+}

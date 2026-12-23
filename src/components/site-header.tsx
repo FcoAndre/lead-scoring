@@ -1,7 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export function SiteHeader({ current }: { current: "home" | "form" | "form2" | "queue" }) {
+export function SiteHeader({
+  current,
+}: {
+  current: "home" | "form" | "form2" | "queue" | "formbuilder" | "public";
+}) {
   const linkClass = (active: boolean) =>
     active ? "font-medium text-navy" : "text-muted hover:text-navy";
 
@@ -32,6 +36,9 @@ export function SiteHeader({ current }: { current: "home" | "form" | "form2" | "
         </Link>
         <Link href="/queue" className={linkClass(current === "queue")}>
           Queue
+        </Link>
+        <Link href="/formbuilder" className={linkClass(current === "formbuilder")}>
+          Form builder
         </Link>
       </nav>
     </header>
