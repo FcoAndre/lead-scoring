@@ -25,6 +25,16 @@ const pages = [
     text: "Leads sorted by score, from hot to cold.",
   },
   {
+    href: "/handoff",
+    title: "Handoff",
+    text: "Review each lead, then qualify it or pass it to sales.",
+  },
+  {
+    href: "/sales",
+    title: "Sales",
+    text: "Approved SQL leads, with the brief and the first-touch SLA.",
+  },
+  {
     href: "/formbuilder",
     title: "Form builder",
     text: "Build a form and keep a public link for each one.",

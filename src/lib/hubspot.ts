@@ -3,7 +3,22 @@ import type { LeadScore } from "@/lib/score";
 
 const CONTACTS_URL = "https://api.hubapi.com/crm/objects/2026-09/contacts";
 const UPSERT_URL = `${CONTACTS_URL}/batch/upsert`;
+const CONTACT_SEARCH_URL = `${CONTACTS_URL}/search`;
 const CONTACT_PROPERTIES_URL = "https://api.hubapi.com/crm/v3/properties/contacts";
+const NOTES_URL = "https://api.hubapi.com/crm/objects/2026-09/notes";
+const DEALS_URL = "https://api.hubapi.com/crm/objects/2026-09/deals";
+const HANDOFF_CONTACT_PROPERTIES = [
+  "email",
+  "firstname",
+  "lastname",
+  "company",
+  "jobtitle",
+  "company_size",
+  "message",
+  "lifecyclestage",
+  "hs_lead_status",
+  "createdate",
+].join(",");
 
 /** HubSpot requires a legal basis before this portal will create a contact. */
 const LEGAL_BASIS = "Legitimate interest – prospect/lead";
@@ -190,6 +205,271 @@ export async function upsertHubSpotContact(
   }
 
   return { ok: true, contactId };
+}
+
+export type HubSpotHandoffContact = {
+  id: string;
+  email: string;
+  name: string;
+  company: string;
+  role: string;
+  companySize: string;
+  message: string;
+  lifecycleStage: string;
+  leadStatus: string;
+  createdAt: string;
+};
+
+export type HubSpotHandoffWrite = {
+  contactId: string;
+  lifecycleStage: string;
+  leadStatus: string;
+  noteBody: string;
+  createDeal: boolean;
+  dealName: string;
+  dealDescription: string;
+};
+
+export type HubSpotHandoffWriteResult =
+  | { ok: true; contactId: string; noteId?: string; dealId?: string; warning?: string }
+  | { ok: false; message: string };
+
+function propertyString(properties: unknown, key: string) {
+  if (!properties || typeof properties !== "object" || !(key in properties)) return "";
+  const value = (properties as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : "";
+}
+
+function toHandoffContact(payload: unknown): HubSpotHandoffContact | null {
+  if (!payload || typeof payload !== "object" || !("id" in payload)) return null;
+  const id = payload.id;
+  if (typeof id !== "string" || !id) return null;
+  const properties = "properties" in payload ? payload.properties : undefined;
+  const firstname = propertyString(properties, "firstname");
+  const lastname = propertyString(properties, "lastname");
+  const email = propertyString(properties, "email").trim().toLowerCase();
+  if (!email) return null;
+
+  return {
+    id,
+    email,
+    name: [firstname, lastname].filter(Boolean).join(" ") || email,
+    company: propertyString(properties, "company"),
+    role: propertyString(properties, "jobtitle"),
+    companySize: propertyString(properties, "company_size"),
+    message: propertyString(properties, "message"),
+    lifecycleStage: propertyString(properties, "lifecyclestage") || "lead",
+    leadStatus: propertyString(properties, "hs_lead_status"),
+    createdAt: propertyString(properties, "createdate"),
+  };
+}
+
+function hubSpotToken() {
+  return process.env.HUBSPOT_ACCESS_TOKEN ?? "";
+}
+
+export async function listHubSpotHandoffContacts(): Promise<
+  { ok: true; contacts: HubSpotHandoffContact[] } | { ok: false; message: string }
+> {
+  const token = hubSpotToken();
+  if (!token) {
+    return { ok: false, message: "HubSpot is not connected yet. Contacts cannot be loaded." };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(CONTACT_SEARCH_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+      body: JSON.stringify({
+        filterGroups: [
+          {
+            filters: [
+              {
+                propertyName: "lifecyclestage",
+                operator: "IN",
+                values: ["lead", "marketingqualifiedlead"],
+              },
+            ],
+          },
+        ],
+        properties: HANDOFF_CONTACT_PROPERTIES.split(","),
+        sorts: [{ propertyName: "createdate", direction: "DESCENDING" }],
+        limit: 100,
+      }),
+    });
+  } catch {
+    return { ok: false, message: "Could not reach HubSpot. Try again." };
+  }
+
+  const payload = await readJson(response);
+  if (!response.ok) {
+    return { ok: false, message: hubSpotErrorMessage(payload) };
+  }
+
+  const results =
+    payload && typeof payload === "object" && "results" in payload ? payload.results : undefined;
+  if (!Array.isArray(results)) {
+    return { ok: false, message: "HubSpot did not return contacts." };
+  }
+
+  return {
+    ok: true,
+    contacts: results.flatMap((item) => {
+      const contact = toHandoffContact(item);
+      return contact ? [contact] : [];
+    }),
+  };
+}
+
+export async function getHubSpotHandoffContact(
+  contactId: string,
+): Promise<{ ok: true; contact: HubSpotHandoffContact } | { ok: false; message: string }> {
+  const token = hubSpotToken();
+  if (!token) {
+    return { ok: false, message: "HubSpot is not connected yet. This contact cannot be loaded." };
+  }
+
+  const url = `${CONTACTS_URL}/${encodeURIComponent(contactId)}?properties=${HANDOFF_CONTACT_PROPERTIES}`;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+  } catch {
+    return { ok: false, message: "Could not reach HubSpot. Try again." };
+  }
+
+  const payload = await readJson(response);
+  if (!response.ok) {
+    return { ok: false, message: hubSpotErrorMessage(payload) };
+  }
+
+  const contact = toHandoffContact(payload);
+  if (!contact) return { ok: false, message: "HubSpot did not return this contact." };
+  return { ok: true, contact };
+}
+
+async function hubSpotPost(token: string, url: string, body: unknown) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  const payload = await readJson(response);
+  return { response, payload };
+}
+
+export async function writeHubSpotHandoff(
+  input: HubSpotHandoffWrite,
+): Promise<HubSpotHandoffWriteResult> {
+  const token = hubSpotToken();
+  if (!token) {
+    return { ok: false, message: "HubSpot is not connected yet. The handoff was not written." };
+  }
+
+  let updateResponse: Response;
+  try {
+    updateResponse = await fetch(`${CONTACTS_URL}/${encodeURIComponent(input.contactId)}`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        properties: {
+          lifecyclestage: input.lifecycleStage,
+          hs_lead_status: input.leadStatus,
+        },
+      }),
+    });
+  } catch {
+    return { ok: false, message: "Could not reach HubSpot. Try again." };
+  }
+
+  const updatePayload = await readJson(updateResponse);
+  if (!updateResponse.ok) {
+    return { ok: false, message: hubSpotErrorMessage(updatePayload) };
+  }
+
+  let noteId: string | undefined;
+  let dealId: string | undefined;
+  const warnings: string[] = [];
+
+  try {
+    const note = await hubSpotPost(token, NOTES_URL, {
+      properties: {
+        hs_timestamp: new Date().toISOString(),
+        hs_note_body: input.noteBody,
+      },
+      associations: [
+        {
+          to: { id: input.contactId },
+          types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 202 }],
+        },
+      ],
+    });
+    const createdNoteId =
+      note.payload && typeof note.payload === "object" && "id" in note.payload
+        ? note.payload.id
+        : undefined;
+    if (note.response.ok && typeof createdNoteId === "string") {
+      noteId = createdNoteId;
+    } else {
+      warnings.push(hubSpotErrorMessage(note.payload));
+    }
+  } catch {
+    warnings.push("The contact was updated, but the note did not reach HubSpot.");
+  }
+
+  if (input.createDeal) {
+    try {
+      const deal = await hubSpotPost(token, DEALS_URL, {
+        properties: {
+          dealname: input.dealName,
+          pipeline: "default",
+          dealstage: "appointmentscheduled",
+          description: input.dealDescription,
+        },
+        associations: [
+          {
+            to: { id: input.contactId },
+            types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 3 }],
+          },
+        ],
+      });
+      const createdDealId =
+        deal.payload && typeof deal.payload === "object" && "id" in deal.payload
+          ? deal.payload.id
+          : undefined;
+      if (deal.response.ok && typeof createdDealId === "string") {
+        dealId = createdDealId;
+      } else {
+        warnings.push(
+          "The contact was updated, but the deal was not created. Add crm.objects.deals.write to the HubSpot key.",
+        );
+      }
+    } catch {
+      warnings.push("The contact was updated, but the deal did not reach HubSpot.");
+    }
+  }
+
+  return {
+    ok: true,
+    contactId: input.contactId,
+    noteId,
+    dealId,
+    warning: warnings[0],
+  };
 }
 
 const blockedContactFields = new Set([
