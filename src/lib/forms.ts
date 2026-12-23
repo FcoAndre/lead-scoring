@@ -9,6 +9,7 @@ import {
   publicFormPath,
   slugify,
   validateAnswers,
+  validateFormDetails,
   validateFormDraft,
   type AnswerErrors,
   type FormDefinition,
@@ -27,7 +28,10 @@ type FormRow = {
   title: string;
   description: string;
   fields: unknown;
+  published: boolean;
 };
+
+const formColumns = "id, created_at, updated_at, slug, title, description, fields, published";
 
 type SubmissionRow = {
   id: string;
@@ -52,6 +56,7 @@ function toForm(row: FormRow): FormDefinition {
     title: row.title,
     description: row.description,
     fields: parseFields(row.fields),
+    published: Boolean(row.published),
   };
 }
 
@@ -102,7 +107,7 @@ export async function listForms(): Promise<
     const supabase = createSupabase();
     const { data, error } = await supabase
       .from("forms")
-      .select("id, created_at, updated_at, slug, title, description, fields")
+      .select(formColumns)
       .order("updated_at", { ascending: false });
 
     if (error || !data) {
@@ -122,7 +127,7 @@ export async function getForm(
     const supabase = createSupabase();
     const { data, error } = await supabase
       .from("forms")
-      .select("id, created_at, updated_at, slug, title, description, fields")
+      .select(formColumns)
       .eq("id", id)
       .maybeSingle();
 
@@ -141,8 +146,9 @@ export async function getFormBySlug(
     const supabase = createSupabase();
     const { data, error } = await supabase
       .from("forms")
-      .select("id, created_at, updated_at, slug, title, description, fields")
+      .select(formColumns)
       .eq("slug", slug)
+      .eq("published", true)
       .maybeSingle();
 
     if (error) return { ok: false, message: "Could not load this form." };
@@ -191,8 +197,9 @@ export async function createForm(): Promise<FormSaveResult> {
         slug: slug.slug,
         description: checked.form.description,
         fields: checked.form.fields,
+        published: false,
       })
-      .select("id, created_at, updated_at, slug, title, description, fields")
+      .select(formColumns)
       .single();
 
     if (error || !data) {
@@ -204,6 +211,41 @@ export async function createForm(): Promise<FormSaveResult> {
     return { ok: true, form };
   } catch {
     return { ok: false, message: "Could not create this form. Try again." };
+  }
+}
+
+export async function updateFormDetails(
+  id: string,
+  draft: Pick<FormDraft, "title" | "slug" | "description">,
+): Promise<FormSaveResult> {
+  const checked = validateFormDetails(draft);
+  if (!checked.ok) return checked;
+
+  const slug = await uniqueSlug(checked.details.slug, id);
+  if (!slug.ok) return slug;
+
+  try {
+    const supabase = createSupabase();
+    const { data, error } = await supabase
+      .from("forms")
+      .update({
+        title: checked.details.title,
+        slug: slug.slug,
+        description: checked.details.description,
+      })
+      .eq("id", id)
+      .select(formColumns)
+      .single();
+
+    if (error || !data) {
+      return { ok: false, message: "Could not save this form. Try again." };
+    }
+
+    const form = toForm(data as FormRow);
+    revalidateForm(form);
+    return { ok: true, form };
+  } catch {
+    return { ok: false, message: "Could not save this form. Try again." };
   }
 }
 
@@ -223,9 +265,10 @@ export async function updateForm(id: string, draft: FormDraft): Promise<FormSave
         slug: slug.slug,
         description: checked.form.description,
         fields: checked.form.fields,
+        published: checked.form.published,
       })
       .eq("id", id)
-      .select("id, created_at, updated_at, slug, title, description, fields")
+      .select(formColumns)
       .single();
 
     if (error || !data) {

@@ -28,7 +28,7 @@ export default async function FormBuilderPage() {
               Form builder
             </h1>
             <p className="mt-4 max-w-xl text-base leading-7 text-muted">
-              Create a form, map HubSpot contact fields, and keep a public link for each one.
+              Create a form, choose the fields, and publish it when it is ready to share.
             </p>
           </div>
           <CreateFormButton />
@@ -39,7 +39,7 @@ export default async function FormBuilderPage() {
             <section className="mt-10 rounded-xl border border-line bg-card p-6 sm:p-8">
               <h2 className="text-3xl font-semibold tracking-tight text-navy">No forms yet.</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
-                Create a form to map HubSpot fields and get a public link you can share.
+                Create a form, choose the fields, and publish it when it is ready.
               </p>
             </section>
           ) : (
@@ -51,6 +51,8 @@ export default async function FormBuilderPage() {
                       <h2 className="text-2xl font-semibold tracking-tight text-navy">{form.title}</h2>
                       <p className="mt-1 text-sm text-muted">
                         {form.fields.length === 1 ? "1 field" : `${form.fields.length} fields`}
+                        {" · "}
+                        {form.published ? "Published" : "Draft"}
                       </p>
                     </div>
                     <Link
@@ -60,9 +62,13 @@ export default async function FormBuilderPage() {
                       Edit
                     </Link>
                   </div>
-                  <div className="mt-4">
-                    <CopyLink path={publicFormPath(form.slug)} />
-                  </div>
+                  {form.published ? (
+                    <div className="mt-4">
+                      <CopyLink path={publicFormPath(form.slug)} />
+                    </div>
+                  ) : (
+                    <p className="mt-4 text-sm text-muted">This form stays private until you publish it.</p>
+                  )}
                 </li>
               ))}
             </ul>

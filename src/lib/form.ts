@@ -29,11 +29,16 @@ export type CrmContactField = {
   options: { label: string; value: string }[];
 };
 
+export const formSteps = ["details", "fields", "publish"] as const;
+
+export type FormStep = (typeof formSteps)[number];
+
 export type FormDraft = {
   title: string;
   slug: string;
   description: string;
   fields: FormField[];
+  published: boolean;
 };
 
 export type FormDefinition = FormDraft & {
@@ -84,6 +89,14 @@ export function slugify(value: string) {
 
 export function publicFormPath(slug: string) {
   return `/forms/${slug}`;
+}
+
+export function parseFormStep(value: string | string[] | undefined): FormStep {
+  return value === "fields" || value === "publish" ? value : "details";
+}
+
+export function formStepPath(id: string, step: FormStep) {
+  return step === "details" ? `/formbuilder/${id}` : `/formbuilder/${id}?step=${step}`;
 }
 
 export function newField(partial?: Partial<FormField>): FormField {
@@ -139,6 +152,7 @@ export function defaultFormDraft(): FormDraft {
     title: "Untitled form",
     slug: "untitled-form",
     description: "",
+    published: false,
     fields: [
       newField({
         label: "First name",
@@ -205,11 +219,10 @@ export function parseFields(value: unknown): FormField[] {
   });
 }
 
-export function validateFormDraft(
-  draft: FormDraft,
-): { ok: true; form: FormDraft } | { ok: false; errors: FormErrors } {
+export function validateFormDetails(
+  draft: Pick<FormDraft, "title" | "slug" | "description">,
+): { ok: true; details: Pick<FormDraft, "title" | "slug" | "description"> } | { ok: false; errors: FormErrors } {
   const errors: FormErrors = {};
-  const fieldErrors: Record<string, string> = {};
   const title = draft.title.trim();
   const slug = slugify(draft.slug || draft.title);
   const description = draft.description.trim();
@@ -229,6 +242,23 @@ export function validateFormDraft(
   if (description.length > 400) {
     errors.description = "Keep the description under 400 characters.";
   }
+
+  if (errors.title || errors.slug || errors.description) {
+    return { ok: false, errors };
+  }
+
+  return { ok: true, details: { title, slug, description } };
+}
+
+export function validateFormDraft(
+  draft: FormDraft,
+): { ok: true; form: FormDraft } | { ok: false; errors: FormErrors } {
+  const details = validateFormDetails(draft);
+  const errors: FormErrors = details.ok ? {} : { ...details.errors };
+  const fieldErrors: Record<string, string> = {};
+  const title = details.ok ? details.details.title : draft.title.trim();
+  const slug = details.ok ? details.details.slug : slugify(draft.slug || draft.title);
+  const description = details.ok ? details.details.description : draft.description.trim();
 
   if (draft.fields.length === 0) {
     errors.fields = "Add at least one field.";
@@ -275,7 +305,7 @@ export function validateFormDraft(
 
   return {
     ok: true,
-    form: { title, slug, description, fields },
+    form: { title, slug, description, fields, published: Boolean(draft.published) },
   };
 }
 
