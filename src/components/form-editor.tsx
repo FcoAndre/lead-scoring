@@ -224,8 +224,7 @@ export function FormEditor({
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-      <section className="rounded-xl border border-line bg-card p-5 sm:p-7">
+    <section className="rounded-xl border border-line bg-card p-5 sm:p-7">
         <ol className="mb-8 grid grid-cols-3 gap-2">
           {steps.map((item, index) => {
             const active = item.id === step;
@@ -490,9 +489,11 @@ export function FormEditor({
 
         {step === "publish" ? (
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-navy">Publish this form</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-navy">Publish when you are ready</h2>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Review the details and field order, then publish when the form is ready to share.
+              {draft.published
+                ? "This form is live. Save if you changed the details or fields."
+                : "Review the details and field order. The form stays private until you publish it."}
             </p>
             <dl className="mt-6 divide-y divide-line rounded-xl border border-line bg-white">
               <div className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[8rem_1fr]">
@@ -589,11 +590,9 @@ export function FormEditor({
             Unpublish form
           </button>
         ) : null}
-      </section>
 
-      <aside className="space-y-4">
         {step === "publish" && draft.published ? (
-          <section className="rounded-xl border border-line bg-card p-5 sm:p-6">
+          <div className="mt-8 rounded-xl border border-line bg-white p-5">
             <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">Public link</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-navy">Share this form</h2>
             <p className="mt-2 text-sm leading-6 text-muted">
@@ -608,27 +607,8 @@ export function FormEditor({
             >
               Open public form
             </Link>
-          </section>
-        ) : (
-          <section className="rounded-xl border border-line bg-card p-5 sm:p-6">
-            <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">Form setup</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-navy">
-              {step === "details"
-                ? "Start with the form details"
-                : step === "fields"
-                  ? "Choose and order the fields"
-                  : "Publish when you are ready"}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              {step === "details"
-                ? "Set the title, public link, and description first. Next takes you to field selection."
-                : step === "fields"
-                  ? "Add HubSpot fields, drag them into the order you want, then continue to publish."
-                  : "The form stays private until you publish it."}
-            </p>
-          </section>
-        )}
-      </aside>
-    </div>
+          </div>
+        ) : null}
+    </section>
   );
 }

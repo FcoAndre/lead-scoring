@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { CopyLink } from "@/components/copy-link";
 import { CreateFormButton } from "@/components/create-form-button";
+import { FormList } from "@/components/form-list";
 import { SiteHeader } from "@/components/site-header";
-import { publicFormPath } from "@/lib/form";
 import { listForms } from "@/lib/forms";
 
 export const metadata: Metadata = {
@@ -43,35 +41,7 @@ export default async function FormBuilderPage() {
               </p>
             </section>
           ) : (
-            <ul className="mt-10 grid gap-4">
-              {result.forms.map((form) => (
-                <li key={form.id} className="rounded-xl border border-line bg-card p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-navy">{form.title}</h2>
-                      <p className="mt-1 text-sm text-muted">
-                        {form.fields.length === 1 ? "1 field" : `${form.fields.length} fields`}
-                        {" · "}
-                        {form.published ? "Published" : "Draft"}
-                      </p>
-                    </div>
-                    <Link
-                      href={`/formbuilder/${form.id}`}
-                      className="inline-flex h-10 items-center justify-center rounded-lg bg-blue px-4 text-sm font-medium text-white transition hover:bg-navy"
-                    >
-                      Edit
-                    </Link>
-                  </div>
-                  {form.published ? (
-                    <div className="mt-4">
-                      <CopyLink path={publicFormPath(form.slug)} />
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-sm text-muted">This form stays private until you publish it.</p>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <FormList forms={result.forms} />
           )
         ) : (
           <p className="mt-8 text-sm text-danger">{result.message}</p>
