@@ -11,6 +11,7 @@ import {
   validateAnswers,
   validateFormDetails,
   validateFormDraft,
+  withPublishedName,
   type AnswerErrors,
   type FormDefinition,
   type FormDraft,
@@ -250,7 +251,7 @@ export async function updateFormDetails(
 }
 
 export async function updateForm(id: string, draft: FormDraft): Promise<FormSaveResult> {
-  const checked = validateFormDraft(draft);
+  const checked = validateFormDraft(withPublishedName(draft));
   if (!checked.ok) return checked;
 
   const slug = await uniqueSlug(checked.form.slug, id);
@@ -290,7 +291,12 @@ export async function submitForm(
   const loaded = await getFormBySlug(slug);
   if (!loaded.ok) return { ok: false, message: loaded.message };
 
-  const checked = validateAnswers(loaded.form.fields, answers);
+  const submitted = { ...answers };
+  for (const field of loaded.form.fields) {
+    if (field.type === "hidden") submitted[field.id] = field.value;
+  }
+
+  const checked = validateAnswers(loaded.form.fields, submitted);
   if (!checked.ok) return checked;
 
   if (formNeedsHubSpotSync(loaded.form.fields)) {
