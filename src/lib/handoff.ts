@@ -143,10 +143,10 @@ function stageFor(decision: Decision): { lifecycleStage: LifecycleStage; leadSta
   if (decision === "mql") {
     return { lifecycleStage: "marketingqualifiedlead", leadStatus: "OPEN" };
   }
-  return { lifecycleStage: "marketingqualifiedlead", leadStatus: "OPEN" };
+  return { lifecycleStage: "lead", leadStatus: "OPEN" };
 }
 
-function defaultQuestion(context: HandoffContext, decision: Decision) {
+export function defaultQuestion(context: HandoffContext, decision: Decision) {
   if (decision === "sql") {
     return `What would a good first result look like for ${context.company} in the next 30 days?`;
   }
@@ -156,7 +156,7 @@ function defaultQuestion(context: HandoffContext, decision: Decision) {
   return "What have you already tried, and what is still blocking the team?";
 }
 
-function defaultNote(context: HandoffContext, decision: Decision, reasons: string[]) {
+export function defaultNote(context: HandoffContext, decision: Decision, reasons: string[]) {
   const scoreText =
     typeof context.score === "number"
       ? `Score ${context.score}${context.band ? ` (${context.band})` : ""}.`

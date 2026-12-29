@@ -7,6 +7,8 @@ import { ScoreFactors } from "@/components/score-detail";
 import {
   decisionLabel,
   decisions,
+  defaultNote,
+  defaultQuestion,
   fieldsForDecision,
   leadStatusLabel,
   lifecycleLabel,
@@ -21,6 +23,8 @@ export function HandoffReview({ review }: { review: ReviewPayload }) {
   const [decision, setDecision] = useState<Decision>(review.proposal.decision);
   const [note, setNote] = useState(review.proposal.handoffNote);
   const [question, setQuestion] = useState(review.proposal.firstQuestion);
+  const [noteEdited, setNoteEdited] = useState(false);
+  const [questionEdited, setQuestionEdited] = useState(false);
   const [reviewerNote, setReviewerNote] = useState("");
   const [pending, setPending] = useState<"approve" | "return" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +38,12 @@ export function HandoffReview({ review }: { review: ReviewPayload }) {
     handoffNote: note,
     firstQuestion: question,
   };
+
+  function onDecisionChange(value: Decision) {
+    setDecision(value);
+    if (!noteEdited) setNote(defaultNote(review.context, value, review.proposal.reasons));
+    if (!questionEdited) setQuestion(defaultQuestion(review.context, value));
+  }
 
   async function onApprove() {
     setPending("approve");
@@ -152,7 +162,7 @@ export function HandoffReview({ review }: { review: ReviewPayload }) {
                   name="decision"
                   value={value}
                   checked={decision === value}
-                  onChange={() => setDecision(value)}
+                  onChange={() => onDecisionChange(value)}
                 />
                 {decisionLabel[value]}
               </label>
@@ -199,7 +209,10 @@ export function HandoffReview({ review }: { review: ReviewPayload }) {
           id="handoff-note"
           rows={5}
           value={note}
-          onChange={(event) => setNote(event.target.value)}
+          onChange={(event) => {
+            setNoteEdited(true);
+            setNote(event.target.value);
+          }}
           className="mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm leading-6 outline-none focus-visible:border-blue"
         />
 
@@ -210,7 +223,10 @@ export function HandoffReview({ review }: { review: ReviewPayload }) {
           id="first-question"
           rows={3}
           value={question}
-          onChange={(event) => setQuestion(event.target.value)}
+          onChange={(event) => {
+            setQuestionEdited(true);
+            setQuestion(event.target.value);
+          }}
           className="mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm leading-6 outline-none focus-visible:border-blue"
         />
 

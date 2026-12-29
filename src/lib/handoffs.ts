@@ -408,6 +408,10 @@ export async function approveHandoff(input: {
   const reviewerNote = input.reviewerNote?.trim() ?? "";
   let contactId = loaded.review.contact?.id ?? "";
 
+  if (!process.env.HUBSPOT_ACCESS_TOKEN) {
+    return { ok: false, message: "HubSpot is not connected yet. The handoff was not written." };
+  }
+
   if (!contactId && loaded.review.lead) {
     const pushed = await upsertHubSpotContact(loaded.review.lead, scoreLead(loaded.review.lead));
     if (!pushed.ok) return pushed;
