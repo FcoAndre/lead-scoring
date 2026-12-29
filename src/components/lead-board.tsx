@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ScoreFactors } from "@/components/score-detail";
-import { budgetLabel, companySizeLabel } from "@/lib/lead";
+import { budgetLabel, companySizeLabel, countryLabel } from "@/lib/lead";
 import { bandLabel, type ScoredLead } from "@/lib/score";
 
 const bandClassName = {
@@ -71,6 +71,38 @@ export function LeadBoard({ leads }: { leads: ScoredLead[] }) {
                 <dt className="text-muted">Budget</dt>
                 <dd>{budgetLabel(lead.budget)}</dd>
               </div>
+              {lead.phone ? (
+                <div>
+                  <dt className="text-muted">Phone</dt>
+                  <dd>{lead.phone}</dd>
+                </div>
+              ) : null}
+              {lead.country ? (
+                <div>
+                  <dt className="text-muted">Country</dt>
+                  <dd>{countryLabel(lead.country)}</dd>
+                </div>
+              ) : null}
+              {typeof lead.marketingConsent === "boolean" ? (
+                <div>
+                  <dt className="text-muted">Marketing consent</dt>
+                  <dd>
+                    {lead.marketingConsent ? "Yes" : "No"}
+                    {lead.marketingConsentAt
+                      ? ` · ${timeFormat.format(new Date(lead.marketingConsentAt))}`
+                      : ""}
+                  </dd>
+                </div>
+              ) : null}
+              {lead.privacyAcceptedAt ? (
+                <div>
+                  <dt className="text-muted">Privacy accepted</dt>
+                  <dd>
+                    {timeFormat.format(new Date(lead.privacyAcceptedAt))}
+                    {lead.privacyPolicyVersion ? ` · ${lead.privacyPolicyVersion}` : ""}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             <p className="mt-4 text-sm leading-6 text-foreground">{lead.need}</p>

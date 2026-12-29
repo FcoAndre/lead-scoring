@@ -89,6 +89,24 @@ export function HandoffReview({ review }: { review: ReviewPayload }) {
             <dt className="text-muted">Email</dt>
             <dd>{review.context.email}</dd>
           </div>
+          {review.lead?.phone ? (
+            <div>
+              <dt className="text-muted">Phone</dt>
+              <dd>{review.lead.phone}</dd>
+            </div>
+          ) : null}
+          {typeof review.lead?.marketingConsent === "boolean" ? (
+            <div>
+              <dt className="text-muted">Marketing consent</dt>
+              <dd>{review.lead.marketingConsent ? "Yes" : "No"}</dd>
+            </div>
+          ) : null}
+          {review.lead?.privacyAcceptedAt ? (
+            <div>
+              <dt className="text-muted">Privacy accepted</dt>
+              <dd>{new Date(review.lead.privacyAcceptedAt).toLocaleString("en-GB")}</dd>
+            </div>
+          ) : null}
           {review.contact?.id ? (
             <div>
               <dt className="text-muted">HubSpot</dt>

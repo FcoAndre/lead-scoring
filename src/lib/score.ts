@@ -1,4 +1,4 @@
-import { budgetLabel, companySizeLabel, type LeadInput } from "@/lib/lead";
+import { budgetLabel, companySizeLabel, type LeadInput, type LeadIntake } from "@/lib/lead";
 
 export type Band = "hot" | "warm" | "cold";
 
@@ -17,6 +17,7 @@ export type LeadScore = {
 };
 
 export type ScoredLead = LeadInput &
+  LeadIntake &
   LeadScore & {
     id: string;
     createdAt: string;

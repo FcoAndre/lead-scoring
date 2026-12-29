@@ -21,9 +21,9 @@ import {
   writeHubSpotHandoff,
   type HubSpotHandoffContact,
 } from "@/lib/hubspot";
-import type { Budget, CompanySize } from "@/lib/lead";
+import { leadSelect, toScoredLead, type LeadRow } from "@/lib/lead-row";
 import { createSupabase } from "@/lib/supabase";
-import { scoreLead, type Band, type ScoreFactor, type ScoredLead } from "@/lib/score";
+import { scoreLead, type Band, type ScoredLead } from "@/lib/score";
 
 export type HandoffStatus = "pending" | "approved" | "returned";
 
@@ -65,22 +65,6 @@ export type ReviewPayload = {
   existing?: HandoffRecord;
 };
 
-type LeadRow = {
-  id: string;
-  created_at: string;
-  name: string;
-  email: string;
-  company: string;
-  role: string;
-  company_size: CompanySize;
-  budget: Budget;
-  need: string;
-  score: number;
-  band: Band;
-  explanation: string;
-  factors: ScoreFactor[];
-};
-
 type HandoffRow = {
   id: string;
   created_at: string;
@@ -105,24 +89,6 @@ type HandoffRow = {
   reviewer_note: string;
   approved_at: string | null;
 };
-
-function toLead(row: LeadRow): ScoredLead {
-  return {
-    id: row.id,
-    createdAt: row.created_at,
-    name: row.name,
-    email: row.email,
-    company: row.company,
-    role: row.role,
-    companySize: row.company_size,
-    budget: row.budget,
-    need: row.need,
-    score: row.score,
-    band: row.band,
-    explanation: row.explanation,
-    factors: row.factors,
-  };
-}
 
 function asStringArray(value: unknown) {
   if (!Array.isArray(value)) return [];
@@ -195,9 +161,7 @@ async function latestLeadsByEmail() {
   const supabase = createSupabase();
   const { data, error } = await supabase
     .from("leads")
-    .select(
-      "id, created_at, name, email, company, role, company_size, budget, need, score, band, explanation, factors",
-    )
+    .select(leadSelect)
     .order("created_at", { ascending: false });
 
   if (error || !data) return { ok: false as const, message: "Could not load scored leads." };
@@ -205,7 +169,7 @@ async function latestLeadsByEmail() {
   const latest = new Map<string, ScoredLead>();
   for (const row of data as LeadRow[]) {
     const email = row.email.trim().toLowerCase();
-    if (!latest.has(email)) latest.set(email, toLead(row));
+    if (!latest.has(email)) latest.set(email, toScoredLead(row));
   }
   return { ok: true as const, leads: latest };
 }
@@ -303,14 +267,12 @@ async function loadLeadById(id: string) {
   const supabase = createSupabase();
   const { data, error } = await supabase
     .from("leads")
-    .select(
-      "id, created_at, name, email, company, role, company_size, budget, need, score, band, explanation, factors",
-    )
+    .select(leadSelect)
     .eq("id", id)
     .maybeSingle();
 
   if (error || !data) return null;
-  return toLead(data as LeadRow);
+  return toScoredLead(data as LeadRow);
 }
 
 export async function getHandoffReview(

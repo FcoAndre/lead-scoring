@@ -1,4 +1,10 @@
-import { budgetLabel, companySizeLabel, type LeadInput } from "@/lib/lead";
+import {
+  budgetLabel,
+  companySizeLabel,
+  countryLabel,
+  type Form2Input,
+  type LeadInput,
+} from "@/lib/lead";
 import type { LeadScore } from "@/lib/score";
 
 const CONTACTS_URL = "https://api.hubapi.com/crm/objects/2026-09/contacts";
@@ -54,16 +60,33 @@ function splitName(name: string) {
   return { firstname, lastname };
 }
 
+function isForm2Lead(lead: LeadInput): lead is Form2Input {
+  return "legalBasis" in lead && "privacyAccepted" in lead;
+}
+
 function contactMessage(lead: LeadInput, score: LeadScore) {
-  return [
+  const lines = [
     lead.need,
     "",
     `Budget: ${budgetLabel(lead.budget)}`,
     `Company size: ${companySizeLabel(lead.companySize)}`,
     `Score: ${score.score} (${score.band})`,
     score.explanation,
-    "Source: https://lab.fasdigitalmarketing.com/form2",
-  ].join("\n");
+  ];
+
+  if (isForm2Lead(lead)) {
+    lines.push(
+      `Country: ${countryLabel(lead.country)}`,
+      `Privacy accepted: yes (${lead.privacyPolicyVersion})`,
+      `Marketing consent: ${lead.marketingConsent ? "yes" : "no"}`,
+      lead.utmSource ? `UTM source: ${lead.utmSource}` : "",
+      lead.utmMedium ? `UTM medium: ${lead.utmMedium}` : "",
+      lead.utmCampaign ? `UTM campaign: ${lead.utmCampaign}` : "",
+    );
+  }
+
+  lines.push("Source: https://lab.fasdigitalmarketing.com/form2");
+  return lines.filter(Boolean).join("\n");
 }
 
 export function hubSpotContactProperties(
@@ -72,6 +95,7 @@ export function hubSpotContactProperties(
   legalBasis?: string,
 ) {
   const { firstname, lastname } = splitName(lead.name);
+  const form2 = isForm2Lead(lead) ? lead : undefined;
 
   return {
     email: lead.email,
@@ -81,6 +105,12 @@ export function hubSpotContactProperties(
     jobtitle: lead.role,
     company_size: companySizeLabel(lead.companySize),
     message: contactMessage(lead, score),
+    ...(form2
+      ? {
+          country: form2.country,
+          hs_country_region_code: form2.countryCode,
+        }
+      : {}),
     ...(legalBasis ? { hs_legal_basis: legalBasis } : {}),
   };
 }
@@ -143,7 +173,7 @@ async function contactNeedsLegalBasis(token: string, email: string) {
 }
 
 export async function upsertHubSpotContact(
-  lead: LeadInput,
+  lead: LeadInput | Form2Input,
   score: LeadScore,
 ): Promise<HubSpotPushResult> {
   const token = process.env.HUBSPOT_ACCESS_TOKEN;
@@ -158,11 +188,14 @@ export async function upsertHubSpotContact(
   const existing = await contactNeedsLegalBasis(token, email);
   if (!existing.ok) return existing;
 
-  const properties = hubSpotContactProperties(
-    { ...lead, email },
-    score,
-    existing.needsLegalBasis ? LEGAL_BASIS : undefined,
-  );
+  const legalBasis =
+    "legalBasis" in lead && typeof lead.legalBasis === "string"
+      ? lead.legalBasis
+      : existing.needsLegalBasis
+        ? LEGAL_BASIS
+        : undefined;
+
+  const properties = hubSpotContactProperties({ ...lead, email }, score, legalBasis);
 
   let response: Response;
   try {
