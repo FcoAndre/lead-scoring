@@ -53,9 +53,8 @@ export type LeadDraft = {
 };
 
 export type Form2Draft = LeadDraft & {
-  phone: string;
   country: string;
-  privacyAccepted: boolean;
+  privacyAccepted: true;
   marketingConsent: boolean;
 } & LeadAttribution;
 
@@ -71,7 +70,6 @@ export type LeadInput = {
 };
 
 export type Form2Input = LeadInput & {
-  phone: string;
   country: typeof form2Country;
   countryCode: typeof form2CountryCode;
   privacyAccepted: true;
@@ -129,9 +127,8 @@ export const emptyAttribution = (): LeadAttribution => ({
 
 export const emptyForm2Draft = (attribution: LeadAttribution = emptyAttribution()): Form2Draft => ({
   ...emptyLeadDraft(),
-  phone: "",
   country: form2Country,
-  privacyAccepted: false,
+  privacyAccepted: true,
   marketingConsent: false,
   ...attribution,
 });
@@ -178,10 +175,6 @@ export function attributionFromSearch(params: {
     utmMedium: first(params.utm_medium),
     utmCampaign: first(params.utm_campaign),
   };
-}
-
-function phoneDigits(value: string) {
-  return value.replace(/\D/g, "");
 }
 
 /**
@@ -257,26 +250,14 @@ export function validateForm2Lead(
   draft: Form2Draft,
 ): { ok: true; lead: Form2Input } | { ok: false; errors: Form2Errors } {
   const base = validateLead(draft);
-  const errors: Form2Errors = base.ok ? {} : { ...base.errors };
-  const phone = draft.phone.trim();
-
-  if (phoneDigits(phone).length < 8) {
-    errors.phone = "Enter a phone number sales can use.";
-  }
-
-  if (!draft.privacyAccepted) {
-    errors.privacyAccepted = "Accept the privacy notice to send this request.";
-  }
-
-  if (!base.ok || Object.keys(errors).length > 0) {
-    return { ok: false, errors };
+  if (!base.ok) {
+    return { ok: false, errors: base.errors };
   }
 
   return {
     ok: true,
     lead: {
       ...base.lead,
-      phone,
       country: form2Country,
       countryCode: form2CountryCode,
       privacyAccepted: true,

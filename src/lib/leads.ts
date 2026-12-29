@@ -66,7 +66,6 @@ export async function submitHubSpotLead(draft: Form2Draft): Promise<SubmitResult
 
   const submittedAt = new Date().toISOString();
   const saved = await saveLead(result.lead, {
-    phone: result.lead.phone,
     country: result.lead.country,
     privacy_accepted: true,
     privacy_accepted_at: submittedAt,

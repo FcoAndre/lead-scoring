@@ -61,7 +61,7 @@ function splitName(name: string) {
 }
 
 function isForm2Lead(lead: LeadInput): lead is Form2Input {
-  return "legalBasis" in lead && "phone" in lead;
+  return "legalBasis" in lead && "privacyAccepted" in lead;
 }
 
 function contactMessage(lead: LeadInput, score: LeadScore) {
@@ -107,7 +107,6 @@ export function hubSpotContactProperties(
     message: contactMessage(lead, score),
     ...(form2
       ? {
-          phone: form2.phone,
           country: form2.country,
           hs_country_region_code: form2.countryCode,
         }

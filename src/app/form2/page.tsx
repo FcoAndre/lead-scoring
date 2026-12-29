@@ -13,7 +13,7 @@ export const instant = false;
 const signals = [
   {
     title: "Context",
-    text: "Who is asking, how to reach them, and which company they represent.",
+    text: "Who is asking, the work email, and which company they represent.",
   },
   {
     title: "Fit",
@@ -21,7 +21,7 @@ const signals = [
   },
   {
     title: "Consent",
-    text: "The privacy notice is required. Marketing emails stay optional and separate.",
+    text: "Sending the request records the privacy notice. Marketing emails stay optional.",
   },
 ];
 

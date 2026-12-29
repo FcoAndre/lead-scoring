@@ -3,7 +3,7 @@
 The form, the HubSpot form, the scored queue, the handoff desk, and the form builder for FAS Digital Marketing.
 
 - `/form` saves a scored request to the queue.
-- `/form2` is the first-contact form: phone, the original scoring fields, privacy acceptance, and optional marketing consent. Country stays hidden as Israel, and HubSpot also receives the country code IL. Hidden fields keep the source page, language, policy version, and UTM values. The score is saved, and the HubSpot contact is created or updated.
+- `/form2` is the first-contact form: the original scoring fields and optional marketing consent. Privacy is recorded when the request is sent, and the notice sits under the submit button. Country stays hidden as Israel, and HubSpot also receives the country code IL. Hidden fields keep the source page, language, policy version, and UTM values. The score is saved, and the HubSpot contact is created or updated.
 - `/queue` lists saved leads from hot to cold.
 - `/handoff` reviews HubSpot leads and scored requests. A proposal is prepared, a person approves it, then HubSpot lifecycle, lead status, and a note are written. SQL approvals also create a deal.
 - `/sales` lists approved SQL handoffs with the brief and a 4-hour first-touch SLA.

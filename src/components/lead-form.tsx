@@ -106,7 +106,7 @@ export function LeadForm({
         <h2 className="text-2xl font-semibold tracking-tight text-navy">Conversation request</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
           {hubspot
-            ? "A first conversation request: how to reach you, the company, and consent. A valid request is scored and sent to HubSpot."
+            ? "A first conversation request: the company, the problem, and an optional marketing choice. A valid request is scored and sent to HubSpot."
             : "Seven fields. No account, no attachment. What matters is the problem."}
         </p>
       </div>
@@ -154,24 +154,6 @@ export function LeadForm({
             placeholder="maya@northwind.com"
           />
         </Field>
-
-        {hubspot ? (
-          <Field id={`${formId}-phone`} label="Phone" error={errors.phone}>
-            <input
-              id={`${formId}-phone`}
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              inputMode="tel"
-              value={form2.phone}
-              onChange={(event) => update("phone", event.target.value)}
-              aria-invalid={Boolean(errors.phone)}
-              aria-describedby={errors.phone ? `${formId}-phone-error` : undefined}
-              className={controlClassName}
-              placeholder="+972 50 000 0000"
-            />
-          </Field>
-        ) : null}
 
         <Field id={`${formId}-company`} label="Company" error={errors.company}>
           <input
@@ -263,46 +245,20 @@ export function LeadForm({
       </div>
 
       {hubspot ? (
-        <div className="mt-5 space-y-3">
-          <label className="flex items-start gap-3 text-sm leading-6 text-foreground">
-            <input
-              id={`${formId}-privacyAccepted`}
-              name="privacyAccepted"
-              type="checkbox"
-              checked={form2.privacyAccepted}
-              onChange={(event) => update("privacyAccepted", event.target.checked)}
-              aria-invalid={Boolean(errors.privacyAccepted)}
-              className="mt-1"
-            />
-            <span>
-              I have read the{" "}
-              <Link href="/privacy" className="text-blue hover:text-navy">
-                privacy notice
-              </Link>{" "}
-              and agree that FAS may use this request to reply.
-            </span>
-          </label>
-          {errors.privacyAccepted ? (
-            <p id={`${formId}-privacyAccepted-error`} role="alert" className="text-sm text-danger">
-              {errors.privacyAccepted}
-            </p>
-          ) : null}
-
-          <label className="flex items-start gap-3 text-sm leading-6 text-foreground">
-            <input
-              id={`${formId}-marketingConsent`}
-              name="marketingConsent"
-              type="checkbox"
-              checked={form2.marketingConsent}
-              onChange={(event) => update("marketingConsent", event.target.checked)}
-              className="mt-1"
-            />
-            <span>
-              I agree to receive marketing emails from FAS. This is optional and separate from the
-              request above.
-            </span>
-          </label>
-        </div>
+        <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-foreground">
+          <input
+            id={`${formId}-marketingConsent`}
+            name="marketingConsent"
+            type="checkbox"
+            checked={form2.marketingConsent}
+            onChange={(event) => update("marketingConsent", event.target.checked)}
+            className="mt-1"
+          />
+          <span>
+            I agree to receive marketing emails from FAS. This is optional and separate from the
+            request.
+          </span>
+        </label>
       ) : null}
 
       {saveError ? (
@@ -318,6 +274,16 @@ export function LeadForm({
       >
         {pending ? "Saving…" : "Send request"}
       </button>
+
+      {hubspot ? (
+        <p className="mt-4 text-sm leading-6 text-muted">
+          By sending this request, you agree that FAS may use these details to reply. Read the{" "}
+          <Link href="/privacy" className="text-blue hover:text-navy">
+            privacy notice
+          </Link>
+          .
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -370,7 +336,6 @@ function Receipt({
     ["Title", lead.role],
     ["Size", companySizeLabel(lead.companySize)],
     ["Budget", budgetLabel(lead.budget)],
-    ...(lead.phone ? [["Phone", lead.phone] as const] : []),
     ...(lead.country ? [["Country", lead.country] as const] : []),
   ];
 
