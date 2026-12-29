@@ -5,6 +5,7 @@ The form, the HubSpot form, the scored queue, the handoff desk, and the form bui
 - `/form` saves a scored request to the queue.
 - `/form2` is the first-contact form: the original scoring fields and optional marketing consent. Privacy is recorded when the request is sent, and the notice sits under the submit button. Country stays hidden as Israel, and HubSpot also receives the country code IL. Hidden fields keep the source page, language, policy version, and UTM values. The score is saved, and the HubSpot contact is created or updated.
 - `/queue` lists saved leads from hot to cold.
+- `/email` reads a brief or a scored lead, chooses the next action, shows the journey, and drafts the email. A person approves the draft. Nothing is sent.
 - `/handoff` reviews HubSpot leads and scored requests. A proposal is prepared, a person approves it, then HubSpot lifecycle, lead status, and a note are written. SQL approvals also create a deal.
 - `/sales` lists approved SQL handoffs with the brief and a 4-hour first-touch SLA.
 - `/formbuilder` creates forms in three steps: details, fields, then publish. A published form keeps a public link at `/forms/[slug]`. Fields can map to HubSpot contact properties so a submission syncs to the CRM.
@@ -13,7 +14,7 @@ The form, the HubSpot form, the scored queue, the handoff desk, and the form bui
 
 Form 2 and the form builder read `HUBSPOT_ACCESS_TOKEN` on the server. Use a HubSpot service key with `crm.objects.contacts.read` and `crm.objects.contacts.write`. The form builder also needs permission to read contact properties so it can list the CRM fields. The handoff desk also needs `crm.objects.deals.read` and `crm.objects.deals.write` to create the sales deal. This HubSpot account requires `hs_legal_basis` before it will create a contact. Form 2 sets Legitimate interest - Lead when the person only asked for a reply, and Freely given consent from contact when they also accept marketing email. Mapped form-builder submissions still set Legitimate interest - Lead when the contact is new or the field is empty. The queue, the handoff desk, and the form builder use `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
-The handoff proposal uses written rules by default. If `HANDOFF_MODEL_API_KEY` or `OPENAI_API_KEY` is set, the desk asks a model for the same decision shape, then applies the SQL guardrails before a person can approve.
+The handoff proposal uses written rules by default. If `HANDOFF_MODEL_API_KEY` or `OPENAI_API_KEY` is set, the desk asks a model for the same decision shape, then applies the SQL guardrails before a person can approve. The email desk uses the same keys. Without a key, it follows the written rules: hot leads get a reply, warm leads get nurture, cold leads get reactivation, and a thin brief gets questions first.
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 

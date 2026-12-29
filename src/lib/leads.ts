@@ -107,3 +107,20 @@ export async function listLeads(): Promise<
 
   return { ok: true, leads: (data as LeadRow[]).map(toScoredLead) };
 }
+
+export async function getLead(
+  id: string,
+): Promise<{ ok: true; lead: ScoredLead } | { ok: false; message: string }> {
+  const supabase = createSupabase();
+  const { data, error } = await supabase
+    .from("leads")
+    .select(leadSelect)
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !data) {
+    return { ok: false, message: "Could not load this lead." };
+  }
+
+  return { ok: true, lead: toScoredLead(data as LeadRow) };
+}
