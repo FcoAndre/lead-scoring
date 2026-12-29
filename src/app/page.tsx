@@ -25,6 +25,16 @@ const pages = [
     text: "Leads sorted by score, from hot to cold.",
   },
   {
+    href: "/handoff",
+    title: "Handoff",
+    text: "Review the lead, then choose nurture, MQL, or SQL. HubSpot keeps the record.",
+  },
+  {
+    href: "/sales",
+    title: "Sales",
+    text: "Approved SQL leads, with the brief, the HubSpot deal, and the first-touch SLA.",
+  },
+  {
     href: "/formbuilder",
     title: "Form builder",
     text: "Build a form and keep a public link for each one.",

@@ -74,8 +74,10 @@ const reservedSlugs = new Set([
   "form2",
   "formbuilder",
   "forms",
+  "handoff",
   "painel",
   "queue",
+  "sales",
 ]);
 
 export function fieldTypeLabel(type: FieldType) {

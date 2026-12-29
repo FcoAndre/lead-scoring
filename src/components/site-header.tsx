@@ -4,7 +4,7 @@ import Link from "next/link";
 export function SiteHeader({
   current,
 }: {
-  current: "home" | "form" | "form2" | "queue" | "formbuilder" | "public";
+  current: "home" | "form" | "form2" | "queue" | "formbuilder" | "handoff" | "sales" | "public";
 }) {
   const linkClass = (active: boolean) =>
     active ? "font-medium text-navy" : "text-muted hover:text-navy";
@@ -36,6 +36,12 @@ export function SiteHeader({
         </Link>
         <Link href="/queue" className={linkClass(current === "queue")}>
           Queue
+        </Link>
+        <Link href="/handoff" className={linkClass(current === "handoff")}>
+          Handoff
+        </Link>
+        <Link href="/sales" className={linkClass(current === "sales")}>
+          Sales
         </Link>
         <Link href="/formbuilder" className={linkClass(current === "formbuilder")}>
           Form builder
