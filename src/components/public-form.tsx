@@ -9,7 +9,12 @@ const controlClassName =
   "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/20 aria-invalid:border-danger";
 
 function emptyAnswers(fields: FormField[]) {
-  return Object.fromEntries(fields.map((field) => [field.id, field.type === "checkbox" ? "no" : ""]));
+  return Object.fromEntries(
+    fields.map((field) => [
+      field.id,
+      field.type === "checkbox" ? "no" : field.type === "hidden" ? field.value : "",
+    ]),
+  );
 }
 
 export function PublicForm({ form }: { form: FormDefinition }) {
@@ -73,6 +78,8 @@ export function PublicForm({ form }: { form: FormDefinition }) {
         {form.fields.map((field) => {
           const id = `${formId}-${field.id}`;
           const error = errors[field.id];
+
+          if (field.type === "hidden") return null;
 
           if (field.type === "checkbox") {
             return (

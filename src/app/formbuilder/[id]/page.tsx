@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormEditor } from "@/components/form-editor";
 import { SiteHeader } from "@/components/site-header";
+import { parseFormStep } from "@/lib/form";
 import { getForm, listSubmissions } from "@/lib/forms";
 import { listHubSpotContactFields } from "@/lib/hubspot";
 
@@ -20,10 +21,13 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
 
 export default async function FormEditorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ step?: string | string[] }>;
 }) {
   const { id } = await params;
+  const { step } = await searchParams;
   const result = await getForm(id);
   if (!result.ok) notFound();
 
@@ -45,7 +49,7 @@ export default async function FormEditorPage({
           </Link>
         </div>
         <p className="mt-4 max-w-xl text-base leading-7 text-muted">
-          Map each field to a HubSpot contact property, save, then share the public link.
+          Start with the form details, choose and order the fields, then publish when it is ready.
         </p>
 
         <div className="mt-10">
@@ -53,6 +57,7 @@ export default async function FormEditorPage({
             form={result.form}
             crmFields={crm.ok ? crm.fields : []}
             crmError={crm.ok ? null : crm.message}
+            initialStep={parseFormStep(step)}
           />
         </div>
 

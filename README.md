@@ -7,7 +7,7 @@ The form, the HubSpot form, the scored queue, the handoff desk, and the form bui
 - `/queue` lists saved leads from hot to cold.
 - `/handoff` reviews HubSpot leads and scored requests. A proposal is prepared, a person approves it, then HubSpot lifecycle, lead status, and a note are written. SQL approvals also create a deal.
 - `/sales` lists approved SQL handoffs with the brief and a 4-hour first-touch SLA.
-- `/formbuilder` creates forms. Each form keeps a public link at `/forms/[slug]`. Fields can map to HubSpot contact properties so a submission syncs to the CRM.
+- `/formbuilder` creates forms in three steps: details, fields, then publish. A published form keeps a public link at `/forms/[slug]`. Fields can map to HubSpot contact properties so a submission syncs to the CRM.
 
 ## HubSpot on Form 2
 

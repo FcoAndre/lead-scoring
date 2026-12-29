@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { CopyLink } from "@/components/copy-link";
 import { CreateFormButton } from "@/components/create-form-button";
+import { FormList } from "@/components/form-list";
 import { SiteHeader } from "@/components/site-header";
-import { publicFormPath } from "@/lib/form";
 import { listForms } from "@/lib/forms";
 
 export const metadata: Metadata = {
@@ -28,7 +26,7 @@ export default async function FormBuilderPage() {
               Form builder
             </h1>
             <p className="mt-4 max-w-xl text-base leading-7 text-muted">
-              Create a form, map HubSpot contact fields, and keep a public link for each one.
+              Create a form, choose the fields, and publish it when it is ready to share.
             </p>
           </div>
           <CreateFormButton />
@@ -39,33 +37,11 @@ export default async function FormBuilderPage() {
             <section className="mt-10 rounded-xl border border-line bg-card p-6 sm:p-8">
               <h2 className="text-3xl font-semibold tracking-tight text-navy">No forms yet.</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
-                Create a form to map HubSpot fields and get a public link you can share.
+                Create a form, choose the fields, and publish it when it is ready.
               </p>
             </section>
           ) : (
-            <ul className="mt-10 grid gap-4">
-              {result.forms.map((form) => (
-                <li key={form.id} className="rounded-xl border border-line bg-card p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-navy">{form.title}</h2>
-                      <p className="mt-1 text-sm text-muted">
-                        {form.fields.length === 1 ? "1 field" : `${form.fields.length} fields`}
-                      </p>
-                    </div>
-                    <Link
-                      href={`/formbuilder/${form.id}`}
-                      className="inline-flex h-10 items-center justify-center rounded-lg bg-blue px-4 text-sm font-medium text-white transition hover:bg-navy"
-                    >
-                      Edit
-                    </Link>
-                  </div>
-                  <div className="mt-4">
-                    <CopyLink path={publicFormPath(form.slug)} />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <FormList forms={result.forms} />
           )
         ) : (
           <p className="mt-8 text-sm text-danger">{result.message}</p>

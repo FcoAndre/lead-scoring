@@ -6,7 +6,11 @@ export const fieldTypes = [
   { value: "textarea", label: "Long text" },
   { value: "select", label: "Dropdown" },
   { value: "checkbox", label: "Checkbox" },
+  { value: "hidden", label: "Hidden" },
 ] as const;
+
+export const untitledFormTitle = "Untitled form";
+export const untitledFormSlug = "untitled-form";
 
 export type FieldType = (typeof fieldTypes)[number]["value"];
 
@@ -16,6 +20,7 @@ export type FormField = {
   type: FieldType;
   required: boolean;
   placeholder: string;
+  value: string;
   options: string[];
   optionLabels: Record<string, string>;
   crmProperty: string;
@@ -29,11 +34,16 @@ export type CrmContactField = {
   options: { label: string; value: string }[];
 };
 
+export const formSteps = ["details", "fields", "publish"] as const;
+
+export type FormStep = (typeof formSteps)[number];
+
 export type FormDraft = {
   title: string;
   slug: string;
   description: string;
   fields: FormField[];
+  published: boolean;
 };
 
 export type FormDefinition = FormDraft & {
@@ -88,6 +98,14 @@ export function publicFormPath(slug: string) {
   return `/forms/${slug}`;
 }
 
+export function parseFormStep(value: string | string[] | undefined): FormStep {
+  return value === "fields" || value === "publish" ? value : "details";
+}
+
+export function formStepPath(id: string, step: FormStep) {
+  return step === "details" ? `/formbuilder/${id}` : `/formbuilder/${id}?step=${step}`;
+}
+
 export function newField(partial?: Partial<FormField>): FormField {
   return {
     id: partial?.id ?? crypto.randomUUID(),
@@ -95,9 +113,44 @@ export function newField(partial?: Partial<FormField>): FormField {
     type: partial?.type ?? "text",
     required: partial?.required ?? false,
     placeholder: partial?.placeholder ?? "",
+    value: partial?.value ?? "",
     options: partial?.options ?? [],
     optionLabels: partial?.optionLabels ?? {},
     crmProperty: partial?.crmProperty ?? "",
+  };
+}
+
+export function isPlaceholderTitle(title: string) {
+  const trimmed = title.trim();
+  return trimmed.length === 0 || trimmed.toLowerCase() === untitledFormTitle.toLowerCase();
+}
+
+export function isPlaceholderSlug(slug: string) {
+  const normalized = slugify(slug);
+  return !normalized || normalized === untitledFormSlug || /^untitled-form-\d+$/.test(normalized);
+}
+
+export function generatedFormTitle(date = new Date()) {
+  const formatted = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jerusalem",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+  return `Form ${formatted}`;
+}
+
+export function withPublishedName(draft: FormDraft, date = new Date()): FormDraft {
+  if (!draft.published || !isPlaceholderTitle(draft.title)) return draft;
+
+  const title = generatedFormTitle(date);
+  return {
+    ...draft,
+    title,
+    slug: isPlaceholderSlug(draft.slug) ? slugify(title) : draft.slug,
   };
 }
 
@@ -116,6 +169,14 @@ export function fieldTypeFromCrm(field: CrmContactField): FieldType {
 export function applyCrmField(field: FormField, crm: CrmContactField | undefined): FormField {
   if (!crm) {
     return { ...field, crmProperty: "", optionLabels: field.type === "select" ? field.optionLabels : {} };
+  }
+
+  if (field.type === "hidden") {
+    return {
+      ...field,
+      crmProperty: crm.name,
+      label: field.label.trim() ? field.label : crm.label,
+    };
   }
 
   const type = fieldTypeFromCrm(crm);
@@ -138,9 +199,10 @@ export function applyCrmField(field: FormField, crm: CrmContactField | undefined
 
 export function defaultFormDraft(): FormDraft {
   return {
-    title: "Untitled form",
-    slug: "untitled-form",
+    title: untitledFormTitle,
+    slug: untitledFormSlug,
     description: "",
+    published: false,
     fields: [
       newField({
         label: "First name",
@@ -199,6 +261,7 @@ export function parseFields(value: unknown): FormField[] {
         type: field.type,
         required: Boolean(field.required),
         placeholder: typeof field.placeholder === "string" ? field.placeholder : "",
+        value: typeof field.value === "string" ? field.value : "",
         options,
         optionLabels,
         crmProperty: typeof field.crmProperty === "string" ? field.crmProperty : "",
@@ -207,16 +270,16 @@ export function parseFields(value: unknown): FormField[] {
   });
 }
 
-export function validateFormDraft(
-  draft: FormDraft,
-): { ok: true; form: FormDraft } | { ok: false; errors: FormErrors } {
+export function validateFormDetails(
+  draft: Pick<FormDraft, "title" | "slug" | "description">,
+): { ok: true; details: Pick<FormDraft, "title" | "slug" | "description"> } | { ok: false; errors: FormErrors } {
   const errors: FormErrors = {};
-  const fieldErrors: Record<string, string> = {};
-  const title = draft.title.trim();
-  const slug = slugify(draft.slug || draft.title);
+  const rawTitle = draft.title.trim();
+  const title = isPlaceholderTitle(rawTitle) ? untitledFormTitle : rawTitle;
+  const slug = slugify(draft.slug || (isPlaceholderTitle(rawTitle) ? untitledFormSlug : rawTitle));
   const description = draft.description.trim();
 
-  if (title.length < 2) {
+  if (!isPlaceholderTitle(rawTitle) && title.length < 2) {
     errors.title = "Enter a form title.";
   } else if (title.length > 120) {
     errors.title = "Keep the title under 120 characters.";
@@ -232,6 +295,23 @@ export function validateFormDraft(
     errors.description = "Keep the description under 400 characters.";
   }
 
+  if (errors.title || errors.slug || errors.description) {
+    return { ok: false, errors };
+  }
+
+  return { ok: true, details: { title, slug, description } };
+}
+
+export function validateFormDraft(
+  draft: FormDraft,
+): { ok: true; form: FormDraft } | { ok: false; errors: FormErrors } {
+  const details = validateFormDetails(draft);
+  const errors: FormErrors = details.ok ? {} : { ...details.errors };
+  const fieldErrors: Record<string, string> = {};
+  const title = details.ok ? details.details.title : draft.title.trim();
+  const slug = details.ok ? details.details.slug : slugify(draft.slug || draft.title);
+  const description = details.ok ? details.details.description : draft.description.trim();
+
   if (draft.fields.length === 0) {
     errors.fields = "Add at least one field.";
   }
@@ -239,18 +319,25 @@ export function validateFormDraft(
   const fields = draft.fields.map((field) => {
     const label = field.label.trim();
     const placeholder = field.placeholder.trim();
+    const value = field.value.trim();
     const options = field.options.map((option) => option.trim()).filter(Boolean);
 
     if (label.length < 1) {
       fieldErrors[field.id] = "Give this field a label.";
     } else if (field.type === "select" && options.length < 2) {
       fieldErrors[field.id] = "A dropdown needs at least two options.";
+    } else if (field.type === "hidden" && value.length < 1) {
+      fieldErrors[field.id] = "Set a value for this hidden field.";
+    } else if (field.type === "hidden" && value.length > 400) {
+      fieldErrors[field.id] = "Keep the hidden value under 400 characters.";
     }
 
     return {
       ...field,
       label,
-      placeholder,
+      placeholder: field.type === "hidden" ? "" : placeholder,
+      value: field.type === "hidden" ? value : "",
+      required: field.type === "hidden" ? false : field.required,
       crmProperty: field.crmProperty.trim(),
       options: field.type === "select" ? options : [],
       optionLabels: field.type === "select" ? field.optionLabels : {},
@@ -277,7 +364,7 @@ export function validateFormDraft(
 
   return {
     ok: true,
-    form: { title, slug, description, fields },
+    form: { title, slug, description, fields, published: Boolean(draft.published) },
   };
 }
 
@@ -289,6 +376,19 @@ export function validateAnswers(
   const cleaned: Record<string, string> = {};
 
   for (const field of fields) {
+    if (field.type === "hidden") {
+      const hiddenValue = field.value.trim();
+      if (
+        hiddenValue &&
+        (field.crmProperty === "email" || field.crmProperty === "work_email") &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hiddenValue)
+      ) {
+        errors[field.id] = "Enter a valid email.";
+      }
+      cleaned[field.id] = hiddenValue;
+      continue;
+    }
+
     const raw = (answers[field.id] ?? "").trim();
 
     if (field.type === "checkbox") {
