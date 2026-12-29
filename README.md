@@ -5,7 +5,7 @@ The form, the HubSpot form, the scored queue, and the form builder for FAS Digit
 - `/form` saves a scored request to the queue.
 - `/form2` uses the same fields, saves the score, and creates or updates the HubSpot contact.
 - `/queue` lists saved leads from hot to cold.
-- `/formbuilder` creates forms. Each form keeps a public link at `/forms/[slug]`. Fields can map to HubSpot contact properties so a submission syncs to the CRM.
+- `/formbuilder` creates forms in three steps: details, fields, then publish. A published form keeps a public link at `/forms/[slug]`. Fields can map to HubSpot contact properties so a submission syncs to the CRM.
 
 ## HubSpot on Form 2
 
