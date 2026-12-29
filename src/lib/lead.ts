@@ -15,62 +15,20 @@ export const budgetOptions = [
   { value: "over-100k", label: "Over $100k" },
 ] as const;
 
-export const countryOptions = [
-  { value: "PT", label: "Portugal" },
-  { value: "ES", label: "Spain" },
-  { value: "BR", label: "Brazil" },
-  { value: "GB", label: "United Kingdom" },
-  { value: "US", label: "United States" },
-  { value: "OTHER", label: "Other" },
-] as const;
-
-export const industryOptions = [
-  { value: "saas", label: "Software / SaaS" },
-  { value: "retail", label: "Retail" },
-  { value: "healthcare", label: "Healthcare" },
-  { value: "professional-services", label: "Professional services" },
-  { value: "manufacturing", label: "Manufacturing" },
-  { value: "hospitality", label: "Hospitality" },
-  { value: "education", label: "Education" },
-  { value: "other", label: "Other" },
-] as const;
-
-export const buyingRoleOptions = [
-  { value: "DECISION_MAKER", label: "Decision maker" },
-  { value: "BUDGET_HOLDER", label: "Budget holder" },
-  { value: "CHAMPION", label: "Champion" },
-  { value: "INFLUENCER", label: "Influencer" },
-  { value: "END_USER", label: "End user" },
-  { value: "OTHER", label: "Other" },
-] as const;
-
-export const timelineOptions = [
-  { value: "now", label: "Now" },
-  { value: "this-quarter", label: "This quarter" },
-  { value: "later", label: "Later" },
-] as const;
-
-export const channelOptions = [
-  { value: "email", label: "Email" },
-  { value: "phone", label: "Phone" },
-  { value: "meeting", label: "Meeting" },
-] as const;
-
 export const privacyPolicyVersion = "2026-12-29";
 export const privacyPolicyPath = "/privacy";
 export const form2SourcePage = "/form2";
 export const form2Language = "en";
+/** HubSpot Country/Region stores the English country name. */
+export const form2Country = "Israel";
+/** HubSpot Country/Region Code stores the two-letter code. */
+export const form2CountryCode = "IL";
 
 export const legitimateInterestBasis = "Legitimate interest – prospect/lead";
 export const marketingConsentBasis = "Freely given consent from contact";
 
 export type CompanySize = (typeof companySizeOptions)[number]["value"];
 export type Budget = (typeof budgetOptions)[number]["value"];
-export type Country = (typeof countryOptions)[number]["value"];
-export type Industry = (typeof industryOptions)[number]["value"];
-export type BuyingRole = (typeof buyingRoleOptions)[number]["value"];
-export type Timeline = (typeof timelineOptions)[number]["value"];
-export type PreferredChannel = (typeof channelOptions)[number]["value"];
 export type LegalBasis = typeof legitimateInterestBasis | typeof marketingConsentBasis;
 
 export type LeadAttribution = {
@@ -97,11 +55,6 @@ export type LeadDraft = {
 export type Form2Draft = LeadDraft & {
   phone: string;
   country: string;
-  website: string;
-  industry: string;
-  buyingRole: string;
-  timeline: string;
-  preferredChannel: string;
   privacyAccepted: boolean;
   marketingConsent: boolean;
 } & LeadAttribution;
@@ -119,12 +72,8 @@ export type LeadInput = {
 
 export type Form2Input = LeadInput & {
   phone: string;
-  country: Country;
-  website: string;
-  industry: Industry;
-  buyingRole: BuyingRole;
-  timeline: Timeline;
-  preferredChannel: PreferredChannel;
+  country: typeof form2Country;
+  countryCode: typeof form2CountryCode;
   privacyAccepted: true;
   marketingConsent: boolean;
   legalBasis: LegalBasis;
@@ -181,12 +130,7 @@ export const emptyAttribution = (): LeadAttribution => ({
 export const emptyForm2Draft = (attribution: LeadAttribution = emptyAttribution()): Form2Draft => ({
   ...emptyLeadDraft(),
   phone: "",
-  country: "",
-  website: "",
-  industry: "",
-  buyingRole: "",
-  timeline: "",
-  preferredChannel: "",
+  country: form2Country,
   privacyAccepted: false,
   marketingConsent: false,
   ...attribution,
@@ -194,11 +138,6 @@ export const emptyForm2Draft = (attribution: LeadAttribution = emptyAttribution(
 
 const companySizes = new Set<string>(companySizeOptions.map((option) => option.value));
 const budgets = new Set<string>(budgetOptions.map((option) => option.value));
-const countries = new Set<string>(countryOptions.map((option) => option.value));
-const industries = new Set<string>(industryOptions.map((option) => option.value));
-const buyingRoles = new Set<string>(buyingRoleOptions.map((option) => option.value));
-const timelines = new Set<string>(timelineOptions.map((option) => option.value));
-const channels = new Set<string>(channelOptions.map((option) => option.value));
 
 function labelFor(options: readonly { value: string; label: string }[], value: string) {
   return options.find((option) => option.value === value)?.label ?? value;
@@ -213,23 +152,8 @@ export function budgetLabel(value: Budget) {
 }
 
 export function countryLabel(value: string) {
-  return labelFor(countryOptions, value);
-}
-
-export function industryLabel(value: string) {
-  return labelFor(industryOptions, value);
-}
-
-export function buyingRoleLabel(value: string) {
-  return labelFor(buyingRoleOptions, value);
-}
-
-export function timelineLabel(value: string) {
-  return labelFor(timelineOptions, value);
-}
-
-export function channelLabel(value: string) {
-  return labelFor(channelOptions, value);
+  if (value === form2CountryCode || value === "Israel") return form2Country;
+  return value;
 }
 
 export function legalBasisFor(marketingConsent: boolean): LegalBasis {
@@ -258,22 +182,6 @@ export function attributionFromSearch(params: {
 
 function phoneDigits(value: string) {
   return value.replace(/\D/g, "");
-}
-
-function normalizeWebsite(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
-
-function websiteLooksValid(value: string) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -351,34 +259,9 @@ export function validateForm2Lead(
   const base = validateLead(draft);
   const errors: Form2Errors = base.ok ? {} : { ...base.errors };
   const phone = draft.phone.trim();
-  const website = normalizeWebsite(draft.website);
 
   if (phoneDigits(phone).length < 8) {
     errors.phone = "Enter a phone number sales can use.";
-  }
-
-  if (!countries.has(draft.country)) {
-    errors.country = "Select the country.";
-  }
-
-  if (website && !websiteLooksValid(website)) {
-    errors.website = "Enter a valid website, or leave it blank.";
-  }
-
-  if (!industries.has(draft.industry)) {
-    errors.industry = "Select the industry.";
-  }
-
-  if (!buyingRoles.has(draft.buyingRole)) {
-    errors.buyingRole = "Select your role in the purchase.";
-  }
-
-  if (!timelines.has(draft.timeline)) {
-    errors.timeline = "Select when you want to start.";
-  }
-
-  if (!channels.has(draft.preferredChannel)) {
-    errors.preferredChannel = "Select how we should reply.";
   }
 
   if (!draft.privacyAccepted) {
@@ -394,12 +277,8 @@ export function validateForm2Lead(
     lead: {
       ...base.lead,
       phone,
-      country: draft.country as Country,
-      website,
-      industry: draft.industry as Industry,
-      buyingRole: draft.buyingRole as BuyingRole,
-      timeline: draft.timeline as Timeline,
-      preferredChannel: draft.preferredChannel as PreferredChannel,
+      country: form2Country,
+      countryCode: form2CountryCode,
       privacyAccepted: true,
       marketingConsent: Boolean(draft.marketingConsent),
       legalBasis: legalBasisFor(Boolean(draft.marketingConsent)),

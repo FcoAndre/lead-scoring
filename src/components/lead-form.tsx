@@ -6,16 +6,11 @@ import { ScoreDetail } from "@/components/score-detail";
 import {
   budgetLabel,
   budgetOptions,
-  buyingRoleOptions,
-  channelOptions,
   companySizeLabel,
   companySizeOptions,
-  countryOptions,
   emptyAttribution,
   emptyForm2Draft,
   emptyLeadDraft,
-  industryOptions,
-  timelineOptions,
   validateForm2Lead,
   validateLead,
   type Form2Draft,
@@ -111,7 +106,7 @@ export function LeadForm({
         <h2 className="text-2xl font-semibold tracking-tight text-navy">Conversation request</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
           {hubspot
-            ? "A real intake: contact details, buying context, and consent. A valid request is scored and sent to HubSpot."
+            ? "A first conversation request: how to reach you, the company, and consent. A valid request is scored and sent to HubSpot."
             : "Seven fields. No account, no attachment. What matters is the problem."}
         </p>
       </div>
@@ -123,6 +118,7 @@ export function LeadForm({
           <input type="hidden" name="utmMedium" value={form2.utmMedium} />
           <input type="hidden" name="utmCampaign" value={form2.utmCampaign} />
           <input type="hidden" name="formLanguage" value={form2.formLanguage} />
+          <input type="hidden" name="country" value={form2.country} />
           <input type="hidden" name="privacyPolicyVersion" value={form2.privacyPolicyVersion} />
           <input type="hidden" name="privacyPolicyUrl" value={form2.privacyPolicyUrl} />
         </>
@@ -172,7 +168,7 @@ export function LeadForm({
               aria-invalid={Boolean(errors.phone)}
               aria-describedby={errors.phone ? `${formId}-phone-error` : undefined}
               className={controlClassName}
-              placeholder="+351 910 000 000"
+              placeholder="+972 50 000 0000"
             />
           </Field>
         ) : null}
@@ -204,59 +200,6 @@ export function LeadForm({
             placeholder="Head of marketing"
           />
         </Field>
-
-        {hubspot ? (
-          <>
-            <Field id={`${formId}-country`} label="Country" error={errors.country}>
-              <select
-                id={`${formId}-country`}
-                name="country"
-                value={form2.country}
-                onChange={(event) => update("country", event.target.value)}
-                aria-invalid={Boolean(errors.country)}
-                className={controlClassName}
-              >
-                <option value="">Select</option>
-                {countryOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field id={`${formId}-website`} label="Company website" error={errors.website} hint="Optional">
-              <input
-                id={`${formId}-website`}
-                name="website"
-                autoComplete="url"
-                value={form2.website}
-                onChange={(event) => update("website", event.target.value)}
-                aria-invalid={Boolean(errors.website)}
-                className={controlClassName}
-                placeholder="northwind.com"
-              />
-            </Field>
-
-            <Field id={`${formId}-industry`} label="Industry" error={errors.industry}>
-              <select
-                id={`${formId}-industry`}
-                name="industry"
-                value={form2.industry}
-                onChange={(event) => update("industry", event.target.value)}
-                aria-invalid={Boolean(errors.industry)}
-                className={controlClassName}
-              >
-                <option value="">Select</option>
-                {industryOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </>
-        ) : null}
 
         <Field id={`${formId}-companySize`} label="Company size" error={errors.companySize}>
           <select
@@ -296,67 +239,6 @@ export function LeadForm({
           </select>
         </Field>
 
-        {hubspot ? (
-          <>
-            <Field id={`${formId}-buyingRole`} label="Role in the purchase" error={errors.buyingRole}>
-              <select
-                id={`${formId}-buyingRole`}
-                name="buyingRole"
-                value={form2.buyingRole}
-                onChange={(event) => update("buyingRole", event.target.value)}
-                aria-invalid={Boolean(errors.buyingRole)}
-                className={controlClassName}
-              >
-                <option value="">Select</option>
-                {buyingRoleOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field id={`${formId}-timeline`} label="When do you want to start?" error={errors.timeline}>
-              <select
-                id={`${formId}-timeline`}
-                name="timeline"
-                value={form2.timeline}
-                onChange={(event) => update("timeline", event.target.value)}
-                aria-invalid={Boolean(errors.timeline)}
-                className={controlClassName}
-              >
-                <option value="">Select</option>
-                {timelineOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field
-              id={`${formId}-preferredChannel`}
-              label="Preferred reply"
-              error={errors.preferredChannel}
-            >
-              <select
-                id={`${formId}-preferredChannel`}
-                name="preferredChannel"
-                value={form2.preferredChannel}
-                onChange={(event) => update("preferredChannel", event.target.value)}
-                aria-invalid={Boolean(errors.preferredChannel)}
-                className={controlClassName}
-              >
-                <option value="">Select</option>
-                {channelOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </>
-        ) : null}
       </div>
 
       <div className="mt-4">

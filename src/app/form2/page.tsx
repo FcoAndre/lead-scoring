@@ -17,7 +17,7 @@ const signals = [
   },
   {
     title: "Fit",
-    text: "Title, buying role, budget, and timeline show whether sales should open the conversation.",
+    text: "Title, company size, and budget show whether sales should open the conversation.",
   },
   {
     title: "Consent",

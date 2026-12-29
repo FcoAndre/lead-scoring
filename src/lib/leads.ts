@@ -68,11 +68,6 @@ export async function submitHubSpotLead(draft: Form2Draft): Promise<SubmitResult
   const saved = await saveLead(result.lead, {
     phone: result.lead.phone,
     country: result.lead.country,
-    website: result.lead.website || null,
-    industry: result.lead.industry,
-    buying_role: result.lead.buyingRole,
-    timeline: result.lead.timeline,
-    preferred_channel: result.lead.preferredChannel,
     privacy_accepted: true,
     privacy_accepted_at: submittedAt,
     privacy_policy_version: result.lead.privacyPolicyVersion,

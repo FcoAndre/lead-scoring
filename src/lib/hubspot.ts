@@ -1,11 +1,7 @@
 import {
   budgetLabel,
-  buyingRoleLabel,
-  channelLabel,
   companySizeLabel,
   countryLabel,
-  industryLabel,
-  timelineLabel,
   type Form2Input,
   type LeadInput,
 } from "@/lib/lead";
@@ -81,13 +77,8 @@ function contactMessage(lead: LeadInput, score: LeadScore) {
   if (isForm2Lead(lead)) {
     lines.push(
       `Country: ${countryLabel(lead.country)}`,
-      `Industry: ${industryLabel(lead.industry)}`,
-      `Buying role: ${buyingRoleLabel(lead.buyingRole)}`,
-      `Timeline: ${timelineLabel(lead.timeline)}`,
-      `Preferred channel: ${channelLabel(lead.preferredChannel)}`,
       `Privacy accepted: yes (${lead.privacyPolicyVersion})`,
       `Marketing consent: ${lead.marketingConsent ? "yes" : "no"}`,
-      lead.website ? `Website: ${lead.website}` : "",
       lead.utmSource ? `UTM source: ${lead.utmSource}` : "",
       lead.utmMedium ? `UTM medium: ${lead.utmMedium}` : "",
       lead.utmCampaign ? `UTM campaign: ${lead.utmCampaign}` : "",
@@ -117,10 +108,8 @@ export function hubSpotContactProperties(
     ...(form2
       ? {
           phone: form2.phone,
-          country: countryLabel(form2.country),
-          industry: industryLabel(form2.industry),
-          hs_buying_role: form2.buyingRole,
-          ...(form2.website ? { website: form2.website } : {}),
+          country: form2.country,
+          hs_country_region_code: form2.countryCode,
         }
       : {}),
     ...(legalBasis ? { hs_legal_basis: legalBasis } : {}),

@@ -1,14 +1,6 @@
 import Link from "next/link";
 import { ScoreFactors } from "@/components/score-detail";
-import {
-  budgetLabel,
-  buyingRoleLabel,
-  channelLabel,
-  companySizeLabel,
-  countryLabel,
-  industryLabel,
-  timelineLabel,
-} from "@/lib/lead";
+import { budgetLabel, companySizeLabel, countryLabel } from "@/lib/lead";
 import { bandLabel, type ScoredLead } from "@/lib/score";
 
 const bandClassName = {
@@ -89,30 +81,6 @@ export function LeadBoard({ leads }: { leads: ScoredLead[] }) {
                 <div>
                   <dt className="text-muted">Country</dt>
                   <dd>{countryLabel(lead.country)}</dd>
-                </div>
-              ) : null}
-              {lead.industry ? (
-                <div>
-                  <dt className="text-muted">Industry</dt>
-                  <dd>{industryLabel(lead.industry)}</dd>
-                </div>
-              ) : null}
-              {lead.buyingRole ? (
-                <div>
-                  <dt className="text-muted">Buying role</dt>
-                  <dd>{buyingRoleLabel(lead.buyingRole)}</dd>
-                </div>
-              ) : null}
-              {lead.timeline ? (
-                <div>
-                  <dt className="text-muted">Timeline</dt>
-                  <dd>{timelineLabel(lead.timeline)}</dd>
-                </div>
-              ) : null}
-              {lead.preferredChannel ? (
-                <div>
-                  <dt className="text-muted">Reply</dt>
-                  <dd>{channelLabel(lead.preferredChannel)}</dd>
                 </div>
               ) : null}
               {typeof lead.marketingConsent === "boolean" ? (
