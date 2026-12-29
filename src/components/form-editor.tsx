@@ -8,6 +8,7 @@ import {
   applyCrmField,
   fieldTypes,
   formStepPath,
+  isPlaceholderTitle,
   newField,
   publicFormPath,
   slugify,
@@ -25,6 +26,9 @@ import { updateForm, updateFormDetails } from "@/lib/forms";
 
 const controlClassName =
   "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/20 aria-invalid:border-danger";
+
+const fieldControlClassName =
+  "w-full rounded-lg border border-line-strong bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/20 aria-invalid:border-danger";
 
 const steps: { id: FormStep; label: string }[] = [
   { id: "details", label: "Details" },
@@ -58,11 +62,16 @@ export function FormEditor({
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
-  const [publishNotice, setPublishNotice] = useState<"published" | "unpublished" | null>(null);
+  const [publishNotice, setPublishNotice] = useState<"published" | "unpublished" | "saved" | null>(null);
+
+  function markDirty() {
+    setSaved(false);
+    setPublishNotice(null);
+  }
 
   function update<K extends keyof FormDraft>(key: K, value: FormDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
-    setSaved(false);
+    markDirty();
   }
 
   function updateField(id: string, patch: Partial<FormField>) {
@@ -70,7 +79,7 @@ export function FormEditor({
       ...current,
       fields: current.fields.map((field) => (field.id === id ? { ...field, ...patch } : field)),
     }));
-    setSaved(false);
+    markDirty();
   }
 
   function mapField(id: string, crmProperty: string) {
@@ -87,7 +96,7 @@ export function FormEditor({
         };
       }),
     }));
-    setSaved(false);
+    markDirty();
   }
 
   function addCrmField(crmProperty: string) {
@@ -106,7 +115,7 @@ export function FormEditor({
       fields.splice(nextIndex, 0, moved);
       return { ...current, fields };
     });
-    setSaved(false);
+    markDirty();
   }
 
   function reorderField(targetId: string) {
@@ -120,7 +129,7 @@ export function FormEditor({
       fields.splice(to, 0, moved);
       return { ...current, fields };
     });
-    setSaved(false);
+    markDirty();
   }
 
   function goTo(next: FormStep) {
@@ -156,7 +165,10 @@ export function FormEditor({
     setSaved(true);
     if (published !== draft.published) {
       setPublishNotice(published ? "published" : "unpublished");
+    } else if (published) {
+      setPublishNotice("saved");
     }
+    router.refresh();
     return result.form;
   }
 
@@ -249,10 +261,16 @@ export function FormEditor({
               <input
                 value={draft.title}
                 onChange={(event) => update("title", event.target.value)}
+                placeholder="Leave blank to name it when you publish"
                 aria-invalid={Boolean(errors.title)}
                 className={controlClassName}
               />
               {errors.title ? <span className="text-sm text-danger">{errors.title}</span> : null}
+              {isPlaceholderTitle(draft.title) ? (
+                <span className="text-sm text-muted">
+                  If you leave this blank, the form is named Form and the publish date and time.
+                </span>
+              ) : null}
             </label>
 
             <label className="flex flex-col gap-1.5">
@@ -294,7 +312,7 @@ export function FormEditor({
                       addCrmField(event.target.value);
                       event.target.value = "";
                     }}
-                    className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-navy"
+                    className="h-10 rounded-lg border border-line-strong bg-white px-3 text-sm text-navy"
                   >
                     <option value="">Add HubSpot field</option>
                     {crmFields
@@ -311,7 +329,7 @@ export function FormEditor({
                   onClick={() =>
                     update("fields", [...draft.fields, newField({ label: "New field", required: false })])
                   }
-                  className="inline-flex h-10 items-center justify-center rounded-lg border border-line bg-white px-3 text-sm font-medium text-navy transition hover:border-navy"
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-line-strong bg-white px-3 text-sm font-medium text-navy transition hover:border-navy"
                 >
                   Add field
                 </button>
@@ -338,8 +356,8 @@ export function FormEditor({
                     reorderField(field.id);
                     setDragId(null);
                   }}
-                  className={`rounded-xl border bg-white p-4 ${
-                    dragId === field.id ? "border-blue" : "border-line"
+                  className={`rounded-xl border-2 bg-white p-4 ${
+                    dragId === field.id ? "border-blue" : "border-line-strong"
                   }`}
                 >
                   <div className="mb-3 flex items-center justify-between gap-3">
@@ -349,7 +367,7 @@ export function FormEditor({
                       draggable
                       onDragStart={() => setDragId(field.id)}
                       onDragEnd={() => setDragId(null)}
-                      className="cursor-grab rounded-lg border border-line bg-card px-3 py-1.5 text-sm text-navy active:cursor-grabbing"
+                      className="cursor-grab rounded-lg border border-line-strong bg-card px-3 py-1.5 text-sm text-navy active:cursor-grabbing"
                       aria-label={`Drag field ${index + 1} to reorder`}
                     >
                       Drag to reorder
@@ -362,7 +380,7 @@ export function FormEditor({
                         value={field.label}
                         onChange={(event) => updateField(field.id, { label: event.target.value })}
                         aria-invalid={Boolean(errors.fieldErrors?.[field.id])}
-                        className={controlClassName}
+                        className={fieldControlClassName}
                       />
                     </label>
                     <label className="flex flex-col gap-1.5">
@@ -370,7 +388,7 @@ export function FormEditor({
                       <select
                         value={field.crmProperty}
                         onChange={(event) => mapField(field.id, event.target.value)}
-                        className={controlClassName}
+                        className={fieldControlClassName}
                       >
                         <option value="">Do not sync</option>
                         {field.crmProperty && !crmFields.some((crm) => crm.name === field.crmProperty) ? (
@@ -394,16 +412,18 @@ export function FormEditor({
                       <span className="text-sm font-medium text-navy">Type</span>
                       <select
                         value={field.type}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const type = event.target.value as FieldType;
                           updateField(field.id, {
-                            type: event.target.value as FieldType,
+                            type,
+                            required: type === "hidden" ? false : field.required,
                             options:
-                              event.target.value === "select" && field.options.length === 0
+                              type === "select" && field.options.length === 0
                                 ? ["Option 1", "Option 2"]
                                 : field.options,
-                          })
-                        }
-                        className={controlClassName}
+                          });
+                        }}
+                        className={fieldControlClassName}
                       >
                         {fieldTypes.map((type) => (
                           <option key={type.value} value={type.value}>
@@ -414,13 +434,27 @@ export function FormEditor({
                     </label>
                   </div>
 
-                  {field.type !== "checkbox" ? (
+                  {field.type === "hidden" ? (
+                    <label className="mt-3 flex flex-col gap-1.5">
+                      <span className="text-sm font-medium text-navy">Value</span>
+                      <input
+                        value={field.value}
+                        onChange={(event) => updateField(field.id, { value: event.target.value })}
+                        placeholder="Sent with every response"
+                        aria-invalid={Boolean(errors.fieldErrors?.[field.id])}
+                        className={fieldControlClassName}
+                      />
+                      <span className="text-sm text-muted">
+                        Visitors do not see this field. The value is saved with each response.
+                      </span>
+                    </label>
+                  ) : field.type !== "checkbox" ? (
                     <label className="mt-3 flex flex-col gap-1.5">
                       <span className="text-sm font-medium text-navy">Placeholder</span>
                       <input
                         value={field.placeholder}
                         onChange={(event) => updateField(field.id, { placeholder: event.target.value })}
-                        className={controlClassName}
+                        className={fieldControlClassName}
                       />
                     </label>
                   ) : null}
@@ -434,7 +468,7 @@ export function FormEditor({
                         onChange={(event) =>
                           updateField(field.id, { options: event.target.value.split("\n") })
                         }
-                        className={`${controlClassName} min-h-24 resize-y`}
+                        className={`${fieldControlClassName} min-h-24 resize-y`}
                       />
                     </label>
                   ) : null}
@@ -444,14 +478,18 @@ export function FormEditor({
                   ) : null}
 
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <label className="flex items-center gap-2 text-sm text-navy">
-                      <input
-                        type="checkbox"
-                        checked={field.required}
-                        onChange={(event) => updateField(field.id, { required: event.target.checked })}
-                      />
-                      Required
-                    </label>
+                    {field.type !== "hidden" ? (
+                      <label className="flex items-center gap-2 text-sm text-navy">
+                        <input
+                          type="checkbox"
+                          checked={field.required}
+                          onChange={(event) => updateField(field.id, { required: event.target.checked })}
+                        />
+                        Required
+                      </label>
+                    ) : (
+                      <p className="text-sm text-muted">Hidden</p>
+                    )}
                     <button
                       type="button"
                       onClick={() => moveField(field.id, -1)}
@@ -498,7 +536,11 @@ export function FormEditor({
             <dl className="mt-6 divide-y divide-line rounded-xl border border-line bg-white">
               <div className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[8rem_1fr]">
                 <dt className="text-muted">Title</dt>
-                <dd className="text-navy">{draft.title}</dd>
+                <dd className="text-navy">
+                  {isPlaceholderTitle(draft.title)
+                    ? "Named from the publish date and time"
+                    : draft.title}
+                </dd>
               </div>
               <div className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[8rem_1fr]">
                 <dt className="text-muted">Public link</dt>
@@ -528,6 +570,9 @@ export function FormEditor({
         ) : null}
         {step === "publish" && publishNotice === "published" ? (
           <p className="mt-4 text-sm text-navy">Form published. The public link is ready.</p>
+        ) : null}
+        {step === "publish" && publishNotice === "saved" ? (
+          <p className="mt-4 text-sm text-navy">Saved.</p>
         ) : null}
         {step === "publish" && publishNotice === "unpublished" ? (
           <p className="mt-4 text-sm text-navy">Form unpublished. The public link is closed.</p>
@@ -576,7 +621,15 @@ export function FormEditor({
               disabled={pending}
               className="inline-flex h-12 flex-1 items-center justify-center rounded-lg bg-blue px-4 text-base font-medium text-white transition hover:bg-navy disabled:opacity-60"
             >
-              {pending ? "Publishing…" : draft.published ? "Save published form" : "Publish form"}
+              {pending
+                ? draft.published
+                  ? "Saving…"
+                  : "Publishing…"
+                : draft.published
+                  ? publishNotice === "saved"
+                    ? "Saved"
+                    : "Save published form"
+                  : "Publish form"}
             </button>
           ) : null}
         </div>

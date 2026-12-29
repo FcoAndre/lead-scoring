@@ -45,7 +45,12 @@ export default async function PublicFormPage({
           <p className="mt-4 max-w-xl text-base leading-7 text-muted">{result.form.description}</p>
         ) : null}
         <div className="mt-8">
-          <PublicForm form={result.form} />
+          <PublicForm
+            form={{
+              ...result.form,
+              fields: result.form.fields.filter((field) => field.type !== "hidden"),
+            }}
+          />
         </div>
       </main>
     </div>
