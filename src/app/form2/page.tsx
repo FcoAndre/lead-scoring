@@ -1,28 +1,37 @@
 import type { Metadata } from "next";
 import { LeadForm } from "@/components/lead-form";
 import { SiteHeader } from "@/components/site-header";
+import { attributionFromSearch } from "@/lib/lead";
 
 export const metadata: Metadata = {
   title: "Form 2 — FAS",
-  description: "The same conversation request, scored and sent to HubSpot.",
+  description: "A conversation request, scored and sent to HubSpot.",
 };
+
+export const instant = false;
 
 const signals = [
   {
     title: "Context",
-    text: "Who is asking, which company, and how large the operation is.",
+    text: "Who is asking, the work email, and which company they represent.",
   },
   {
     title: "Fit",
-    text: "Title and budget show whether the conversation is with someone who decides.",
+    text: "Title, company size, and budget show whether sales should open the conversation.",
   },
   {
-    title: "Problem",
-    text: "The free-text request carries the most weight on priority.",
+    title: "Consent",
+    text: "Sending the request records the privacy notice. Marketing emails stay optional.",
   },
 ];
 
-export default function Form2Page() {
+export default async function Form2Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-8 sm:px-8 sm:py-12">
       <SiteHeader current="form2" />
@@ -36,8 +45,8 @@ export default function Form2Page() {
             Tell us what the company needs to solve.
           </h1>
           <p className="mt-5 max-w-md text-base leading-7 text-muted">
-            The same short form as the original request. A valid submission is scored, saved to the
-            queue, and sent to HubSpot.
+            A valid submission is scored, saved to the queue, and sent to HubSpot with the contact
+            details and consent record.
           </p>
 
           <ol className="mt-10 space-y-5">
@@ -55,7 +64,7 @@ export default function Form2Page() {
           </ol>
         </section>
 
-        <LeadForm destination="hubspot" />
+        <LeadForm destination="hubspot" attribution={attributionFromSearch(params)} />
       </main>
     </div>
   );

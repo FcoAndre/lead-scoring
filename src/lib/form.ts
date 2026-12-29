@@ -76,6 +76,7 @@ const reservedSlugs = new Set([
   "forms",
   "handoff",
   "painel",
+  "privacy",
   "queue",
   "sales",
 ]);

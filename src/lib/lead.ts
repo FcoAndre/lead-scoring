@@ -15,8 +15,31 @@ export const budgetOptions = [
   { value: "over-100k", label: "Over $100k" },
 ] as const;
 
+export const privacyPolicyVersion = "2026-12-29";
+export const privacyPolicyPath = "/privacy";
+export const form2SourcePage = "/form2";
+export const form2Language = "en";
+/** HubSpot Country/Region stores the English country name. */
+export const form2Country = "Israel";
+/** HubSpot Country/Region Code stores the two-letter code. */
+export const form2CountryCode = "IL";
+
+export const legitimateInterestBasis = "Legitimate interest – prospect/lead";
+export const marketingConsentBasis = "Freely given consent from contact";
+
 export type CompanySize = (typeof companySizeOptions)[number]["value"];
 export type Budget = (typeof budgetOptions)[number]["value"];
+export type LegalBasis = typeof legitimateInterestBasis | typeof marketingConsentBasis;
+
+export type LeadAttribution = {
+  sourcePage: string;
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  formLanguage: string;
+  privacyPolicyVersion: string;
+  privacyPolicyUrl: string;
+};
 
 /** What the form holds while the person is typing. Selects start empty. */
 export type LeadDraft = {
@@ -29,6 +52,12 @@ export type LeadDraft = {
   need: string;
 };
 
+export type Form2Draft = LeadDraft & {
+  country: string;
+  privacyAccepted: true;
+  marketingConsent: boolean;
+} & LeadAttribution;
+
 /** A lead that passed validation. From here, the selects have a known value. */
 export type LeadInput = {
   name: string;
@@ -40,8 +69,41 @@ export type LeadInput = {
   need: string;
 };
 
+export type Form2Input = LeadInput & {
+  country: typeof form2Country;
+  countryCode: typeof form2CountryCode;
+  privacyAccepted: true;
+  marketingConsent: boolean;
+  legalBasis: LegalBasis;
+} & LeadAttribution;
+
+export type LeadIntake = {
+  phone?: string;
+  country?: string;
+  website?: string;
+  industry?: string;
+  buyingRole?: string;
+  timeline?: string;
+  preferredChannel?: string;
+  privacyAccepted?: boolean;
+  privacyAcceptedAt?: string;
+  privacyPolicyVersion?: string;
+  privacyPolicyUrl?: string;
+  marketingConsent?: boolean;
+  marketingConsentAt?: string;
+  legalBasis?: string;
+  sourcePage?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  formLanguage?: string;
+  hubspotContactId?: string;
+};
+
 export type LeadField = keyof LeadDraft;
+export type Form2Field = keyof Form2Draft;
 export type LeadErrors = Partial<Record<LeadField, string>>;
+export type Form2Errors = Partial<Record<Form2Field, string>>;
 
 export const emptyLeadDraft = (): LeadDraft => ({
   name: "",
@@ -51,6 +113,24 @@ export const emptyLeadDraft = (): LeadDraft => ({
   companySize: "",
   budget: "",
   need: "",
+});
+
+export const emptyAttribution = (): LeadAttribution => ({
+  sourcePage: form2SourcePage,
+  utmSource: "",
+  utmMedium: "",
+  utmCampaign: "",
+  formLanguage: form2Language,
+  privacyPolicyVersion,
+  privacyPolicyUrl: privacyPolicyPath,
+});
+
+export const emptyForm2Draft = (attribution: LeadAttribution = emptyAttribution()): Form2Draft => ({
+  ...emptyLeadDraft(),
+  country: form2Country,
+  privacyAccepted: true,
+  marketingConsent: false,
+  ...attribution,
 });
 
 const companySizes = new Set<string>(companySizeOptions.map((option) => option.value));
@@ -66,6 +146,35 @@ export function companySizeLabel(value: CompanySize) {
 
 export function budgetLabel(value: Budget) {
   return labelFor(budgetOptions, value);
+}
+
+export function countryLabel(value: string) {
+  if (value === form2CountryCode || value === "Israel") return form2Country;
+  return value;
+}
+
+export function legalBasisFor(marketingConsent: boolean): LegalBasis {
+  return marketingConsent ? marketingConsentBasis : legitimateInterestBasis;
+}
+
+function clip(value: string, max = 120) {
+  return value.trim().slice(0, max);
+}
+
+export function attributionFromSearch(params: {
+  utm_source?: string | string[];
+  utm_medium?: string | string[];
+  utm_campaign?: string | string[];
+}): LeadAttribution {
+  const first = (value: string | string[] | undefined) =>
+    clip(Array.isArray(value) ? (value[0] ?? "") : (value ?? ""));
+
+  return {
+    ...emptyAttribution(),
+    utmSource: first(params.utm_source),
+    utmMedium: first(params.utm_medium),
+    utmCampaign: first(params.utm_campaign),
+  };
 }
 
 /**
@@ -133,6 +242,34 @@ export function validateLead(
       companySize: draft.companySize as CompanySize,
       budget: draft.budget as Budget,
       need,
+    },
+  };
+}
+
+export function validateForm2Lead(
+  draft: Form2Draft,
+): { ok: true; lead: Form2Input } | { ok: false; errors: Form2Errors } {
+  const base = validateLead(draft);
+  if (!base.ok) {
+    return { ok: false, errors: base.errors };
+  }
+
+  return {
+    ok: true,
+    lead: {
+      ...base.lead,
+      country: form2Country,
+      countryCode: form2CountryCode,
+      privacyAccepted: true,
+      marketingConsent: Boolean(draft.marketingConsent),
+      legalBasis: legalBasisFor(Boolean(draft.marketingConsent)),
+      sourcePage: clip(draft.sourcePage) || form2SourcePage,
+      utmSource: clip(draft.utmSource),
+      utmMedium: clip(draft.utmMedium),
+      utmCampaign: clip(draft.utmCampaign),
+      formLanguage: clip(draft.formLanguage) || form2Language,
+      privacyPolicyVersion: clip(draft.privacyPolicyVersion) || privacyPolicyVersion,
+      privacyPolicyUrl: clip(draft.privacyPolicyUrl, 200) || privacyPolicyPath,
     },
   };
 }

@@ -1,49 +1,26 @@
 "use server";
 
 import { upsertHubSpotContact } from "@/lib/hubspot";
-import { validateLead, type Budget, type CompanySize, type LeadDraft, type LeadErrors } from "@/lib/lead";
+import {
+  validateForm2Lead,
+  validateLead,
+  type Form2Draft,
+  type Form2Errors,
+  type LeadDraft,
+  type LeadErrors,
+} from "@/lib/lead";
+import { leadSelect, toScoredLead, type LeadRow } from "@/lib/lead-row";
 import { createSupabase } from "@/lib/supabase";
-import { scoreLead, type Band, type ScoreFactor, type ScoredLead } from "@/lib/score";
+import { scoreLead, type ScoredLead } from "@/lib/score";
 
 export type SubmitResult =
   | { ok: true; lead: ScoredLead }
-  | { ok: false; errors?: LeadErrors; message?: string };
+  | { ok: false; errors?: LeadErrors | Form2Errors; message?: string };
 
-type LeadRow = {
-  id: string;
-  created_at: string;
-  name: string;
-  email: string;
-  company: string;
-  role: string;
-  company_size: CompanySize;
-  budget: Budget;
-  need: string;
-  score: number;
-  band: Band;
-  explanation: string;
-  factors: ScoreFactor[];
-};
-
-function toLead(row: LeadRow): ScoredLead {
-  return {
-    id: row.id,
-    createdAt: row.created_at,
-    name: row.name,
-    email: row.email,
-    company: row.company,
-    role: row.role,
-    companySize: row.company_size,
-    budget: row.budget,
-    need: row.need,
-    score: row.score,
-    band: row.band,
-    explanation: row.explanation,
-    factors: row.factors,
-  };
-}
-
-async function saveLead(draft: LeadDraft): Promise<SubmitResult> {
+async function saveLead(
+  draft: LeadDraft,
+  extra?: Record<string, unknown>,
+): Promise<SubmitResult> {
   const result = validateLead(draft);
   if (!result.ok) return result;
 
@@ -63,32 +40,47 @@ async function saveLead(draft: LeadDraft): Promise<SubmitResult> {
       band: score.band,
       explanation: score.explanation,
       factors: score.factors,
+      ...extra,
     })
-    .select(
-      "id, created_at, name, email, company, role, company_size, budget, need, score, band, explanation, factors",
-    )
+    .select(leadSelect)
     .single();
 
   if (error || !data) {
     return { ok: false, message: "Could not save this lead. Try again." };
   }
 
-  return { ok: true, lead: toLead(data as LeadRow) };
+  return { ok: true, lead: toScoredLead(data as LeadRow) };
 }
 
 export async function submitLead(draft: LeadDraft): Promise<SubmitResult> {
   return saveLead(draft);
 }
 
-export async function submitHubSpotLead(draft: LeadDraft): Promise<SubmitResult> {
-  const result = validateLead(draft);
+export async function submitHubSpotLead(draft: Form2Draft): Promise<SubmitResult> {
+  const result = validateForm2Lead(draft);
   if (!result.ok) return result;
 
   const score = scoreLead(result.lead);
   const pushed = await upsertHubSpotContact(result.lead, score);
   if (!pushed.ok) return pushed;
 
-  const saved = await saveLead(result.lead);
+  const submittedAt = new Date().toISOString();
+  const saved = await saveLead(result.lead, {
+    country: result.lead.country,
+    privacy_accepted: true,
+    privacy_accepted_at: submittedAt,
+    privacy_policy_version: result.lead.privacyPolicyVersion,
+    privacy_policy_url: result.lead.privacyPolicyUrl,
+    marketing_consent: result.lead.marketingConsent,
+    marketing_consent_at: submittedAt,
+    legal_basis: result.lead.legalBasis,
+    source_page: result.lead.sourcePage,
+    utm_source: result.lead.utmSource || null,
+    utm_medium: result.lead.utmMedium || null,
+    utm_campaign: result.lead.utmCampaign || null,
+    form_language: result.lead.formLanguage,
+    hubspot_contact_id: pushed.contactId,
+  });
   if (!saved.ok) {
     return {
       ok: false,
@@ -105,9 +97,7 @@ export async function listLeads(): Promise<
   const supabase = createSupabase();
   const { data, error } = await supabase
     .from("leads")
-    .select(
-      "id, created_at, name, email, company, role, company_size, budget, need, score, band, explanation, factors",
-    )
+    .select(leadSelect)
     .order("score", { ascending: false })
     .order("created_at", { ascending: false });
 
@@ -115,7 +105,7 @@ export async function listLeads(): Promise<
     return { ok: false, message: "Could not load the queue." };
   }
 
-  return { ok: true, leads: (data as LeadRow[]).map(toLead) };
+  return { ok: true, leads: (data as LeadRow[]).map(toScoredLead) };
 }
 
 export async function getLead(
@@ -124,9 +114,7 @@ export async function getLead(
   const supabase = createSupabase();
   const { data, error } = await supabase
     .from("leads")
-    .select(
-      "id, created_at, name, email, company, role, company_size, budget, need, score, band, explanation, factors",
-    )
+    .select(leadSelect)
     .eq("id", id)
     .maybeSingle();
 
@@ -134,5 +122,5 @@ export async function getLead(
     return { ok: false, message: "Could not load this lead." };
   }
 
-  return { ok: true, lead: toLead(data as LeadRow) };
+  return { ok: true, lead: toScoredLead(data as LeadRow) };
 }
