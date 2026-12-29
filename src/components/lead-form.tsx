@@ -6,12 +6,23 @@ import { ScoreDetail } from "@/components/score-detail";
 import {
   budgetLabel,
   budgetOptions,
+  buyingRoleOptions,
+  channelOptions,
   companySizeLabel,
   companySizeOptions,
+  countryOptions,
+  emptyAttribution,
+  emptyForm2Draft,
   emptyLeadDraft,
+  industryOptions,
+  timelineOptions,
+  validateForm2Lead,
   validateLead,
+  type Form2Draft,
+  type Form2Errors,
+  type Form2Field,
+  type LeadAttribution,
   type LeadDraft,
-  type LeadErrors,
   type LeadField,
 } from "@/lib/lead";
 import { submitHubSpotLead, submitLead } from "@/lib/leads";
@@ -20,27 +31,37 @@ import type { ScoredLead } from "@/lib/score";
 const controlClassName =
   "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/80 focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/20 aria-invalid:border-danger";
 
-export function LeadForm({ destination = "queue" }: { destination?: "queue" | "hubspot" }) {
-  const [draft, setDraft] = useState<LeadDraft>(emptyLeadDraft);
-  const [errors, setErrors] = useState<LeadErrors>({});
+export function LeadForm({
+  destination = "queue",
+  attribution = emptyAttribution(),
+}: {
+  destination?: "queue" | "hubspot";
+  attribution?: LeadAttribution;
+}) {
+  const hubspot = destination === "hubspot";
+  const [draft, setDraft] = useState<LeadDraft | Form2Draft>(
+    hubspot ? emptyForm2Draft(attribution) : emptyLeadDraft(),
+  );
+  const [errors, setErrors] = useState<Form2Errors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [submitted, setSubmitted] = useState<ScoredLead | null>(null);
   const formId = useId();
+  const form2 = draft as Form2Draft;
 
-  function update(field: LeadField, value: string) {
+  function update(field: LeadField | Form2Field, value: string | boolean) {
     setDraft((current) => ({ ...current, [field]: value }));
     setErrors((current) => {
-      if (!current[field]) return current;
+      if (!current[field as keyof typeof current]) return current;
       const next = { ...current };
-      delete next[field];
+      delete next[field as keyof typeof next];
       return next;
     });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = validateLead(draft);
+    const result = hubspot ? validateForm2Lead(form2) : validateLead(draft);
 
     if (!result.ok) {
       setSaveError(null);
@@ -54,7 +75,7 @@ export function LeadForm({ destination = "queue" }: { destination?: "queue" | "h
 
     setPending(true);
     setSaveError(null);
-    const saved = destination === "hubspot" ? await submitHubSpotLead(draft) : await submitLead(draft);
+    const saved = hubspot ? await submitHubSpotLead(form2) : await submitLead(draft);
     setPending(false);
 
     if (!saved.ok) {
@@ -73,7 +94,7 @@ export function LeadForm({ destination = "queue" }: { destination?: "queue" | "h
         lead={submitted}
         destination={destination}
         onReset={() => {
-          setDraft(emptyLeadDraft());
+          setDraft(hubspot ? emptyForm2Draft(attribution) : emptyLeadDraft());
           setSubmitted(null);
         }}
       />
@@ -89,11 +110,23 @@ export function LeadForm({ destination = "queue" }: { destination?: "queue" | "h
       <div className="mb-6">
         <h2 className="text-2xl font-semibold tracking-tight text-navy">Conversation request</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
-          {destination === "hubspot"
-            ? "Seven fields. A valid request is scored and sent to HubSpot."
+          {hubspot
+            ? "A real intake: contact details, buying context, and consent. A valid request is scored and sent to HubSpot."
             : "Seven fields. No account, no attachment. What matters is the problem."}
         </p>
       </div>
+
+      {hubspot ? (
+        <>
+          <input type="hidden" name="sourcePage" value={form2.sourcePage} />
+          <input type="hidden" name="utmSource" value={form2.utmSource} />
+          <input type="hidden" name="utmMedium" value={form2.utmMedium} />
+          <input type="hidden" name="utmCampaign" value={form2.utmCampaign} />
+          <input type="hidden" name="formLanguage" value={form2.formLanguage} />
+          <input type="hidden" name="privacyPolicyVersion" value={form2.privacyPolicyVersion} />
+          <input type="hidden" name="privacyPolicyUrl" value={form2.privacyPolicyUrl} />
+        </>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id={`${formId}-name`} label="Name" error={errors.name}>
@@ -110,7 +143,7 @@ export function LeadForm({ destination = "queue" }: { destination?: "queue" | "h
           />
         </Field>
 
-        <Field id={`${formId}-email`} label="Email" error={errors.email}>
+        <Field id={`${formId}-email`} label="Work email" error={errors.email}>
           <input
             id={`${formId}-email`}
             name="email"
@@ -125,6 +158,24 @@ export function LeadForm({ destination = "queue" }: { destination?: "queue" | "h
             placeholder="maya@northwind.com"
           />
         </Field>
+
+        {hubspot ? (
+          <Field id={`${formId}-phone`} label="Phone" error={errors.phone}>
+            <input
+              id={`${formId}-phone`}
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              inputMode="tel"
+              value={form2.phone}
+              onChange={(event) => update("phone", event.target.value)}
+              aria-invalid={Boolean(errors.phone)}
+              aria-describedby={errors.phone ? `${formId}-phone-error` : undefined}
+              className={controlClassName}
+              placeholder="+351 910 000 000"
+            />
+          </Field>
+        ) : null}
 
         <Field id={`${formId}-company`} label="Company" error={errors.company}>
           <input
@@ -153,6 +204,59 @@ export function LeadForm({ destination = "queue" }: { destination?: "queue" | "h
             placeholder="Head of marketing"
           />
         </Field>
+
+        {hubspot ? (
+          <>
+            <Field id={`${formId}-country`} label="Country" error={errors.country}>
+              <select
+                id={`${formId}-country`}
+                name="country"
+                value={form2.country}
+                onChange={(event) => update("country", event.target.value)}
+                aria-invalid={Boolean(errors.country)}
+                className={controlClassName}
+              >
+                <option value="">Select</option>
+                {countryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field id={`${formId}-website`} label="Company website" error={errors.website} hint="Optional">
+              <input
+                id={`${formId}-website`}
+                name="website"
+                autoComplete="url"
+                value={form2.website}
+                onChange={(event) => update("website", event.target.value)}
+                aria-invalid={Boolean(errors.website)}
+                className={controlClassName}
+                placeholder="northwind.com"
+              />
+            </Field>
+
+            <Field id={`${formId}-industry`} label="Industry" error={errors.industry}>
+              <select
+                id={`${formId}-industry`}
+                name="industry"
+                value={form2.industry}
+                onChange={(event) => update("industry", event.target.value)}
+                aria-invalid={Boolean(errors.industry)}
+                className={controlClassName}
+              >
+                <option value="">Select</option>
+                {industryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </>
+        ) : null}
 
         <Field id={`${formId}-companySize`} label="Company size" error={errors.companySize}>
           <select
@@ -191,6 +295,68 @@ export function LeadForm({ destination = "queue" }: { destination?: "queue" | "h
             ))}
           </select>
         </Field>
+
+        {hubspot ? (
+          <>
+            <Field id={`${formId}-buyingRole`} label="Role in the purchase" error={errors.buyingRole}>
+              <select
+                id={`${formId}-buyingRole`}
+                name="buyingRole"
+                value={form2.buyingRole}
+                onChange={(event) => update("buyingRole", event.target.value)}
+                aria-invalid={Boolean(errors.buyingRole)}
+                className={controlClassName}
+              >
+                <option value="">Select</option>
+                {buyingRoleOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field id={`${formId}-timeline`} label="When do you want to start?" error={errors.timeline}>
+              <select
+                id={`${formId}-timeline`}
+                name="timeline"
+                value={form2.timeline}
+                onChange={(event) => update("timeline", event.target.value)}
+                aria-invalid={Boolean(errors.timeline)}
+                className={controlClassName}
+              >
+                <option value="">Select</option>
+                {timelineOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field
+              id={`${formId}-preferredChannel`}
+              label="Preferred reply"
+              error={errors.preferredChannel}
+            >
+              <select
+                id={`${formId}-preferredChannel`}
+                name="preferredChannel"
+                value={form2.preferredChannel}
+                onChange={(event) => update("preferredChannel", event.target.value)}
+                aria-invalid={Boolean(errors.preferredChannel)}
+                className={controlClassName}
+              >
+                <option value="">Select</option>
+                {channelOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </>
+        ) : null}
       </div>
 
       <div className="mt-4">
@@ -213,6 +379,49 @@ export function LeadForm({ destination = "queue" }: { destination?: "queue" | "h
           />
         </Field>
       </div>
+
+      {hubspot ? (
+        <div className="mt-5 space-y-3">
+          <label className="flex items-start gap-3 text-sm leading-6 text-foreground">
+            <input
+              id={`${formId}-privacyAccepted`}
+              name="privacyAccepted"
+              type="checkbox"
+              checked={form2.privacyAccepted}
+              onChange={(event) => update("privacyAccepted", event.target.checked)}
+              aria-invalid={Boolean(errors.privacyAccepted)}
+              className="mt-1"
+            />
+            <span>
+              I have read the{" "}
+              <Link href="/privacy" className="text-blue hover:text-navy">
+                privacy notice
+              </Link>{" "}
+              and agree that FAS may use this request to reply.
+            </span>
+          </label>
+          {errors.privacyAccepted ? (
+            <p id={`${formId}-privacyAccepted-error`} role="alert" className="text-sm text-danger">
+              {errors.privacyAccepted}
+            </p>
+          ) : null}
+
+          <label className="flex items-start gap-3 text-sm leading-6 text-foreground">
+            <input
+              id={`${formId}-marketingConsent`}
+              name="marketingConsent"
+              type="checkbox"
+              checked={form2.marketingConsent}
+              onChange={(event) => update("marketingConsent", event.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              I agree to receive marketing emails from FAS. This is optional and separate from the
+              request above.
+            </span>
+          </label>
+        </div>
+      ) : null}
 
       {saveError ? (
         <p role="alert" className="mt-4 text-sm text-danger">
@@ -279,7 +488,9 @@ function Receipt({
     ["Title", lead.role],
     ["Size", companySizeLabel(lead.companySize)],
     ["Budget", budgetLabel(lead.budget)],
-  ] as const;
+    ...(lead.phone ? [["Phone", lead.phone] as const] : []),
+    ...(lead.country ? [["Country", lead.country] as const] : []),
+  ];
 
   return (
     <section className="rounded-xl border border-line bg-card p-5 sm:p-7">
