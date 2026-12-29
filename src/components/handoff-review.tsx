@@ -14,6 +14,7 @@ import {
   type HandoffDecision,
 } from "@/lib/handoff";
 import { approveHandoff, returnHandoff, type ReviewPayload } from "@/lib/handoffs";
+import { hubSpotContactUrl } from "@/lib/hubspot-links";
 
 export function HandoffReview({ review }: { review: ReviewPayload }) {
   const router = useRouter();
@@ -78,6 +79,26 @@ export function HandoffReview({ review }: { review: ReviewPayload }) {
             <dt className="text-muted">Email</dt>
             <dd>{review.context.email}</dd>
           </div>
+          {review.contact?.id ? (
+            <div>
+              <dt className="text-muted">HubSpot</dt>
+              <dd>
+                <a
+                  href={hubSpotContactUrl(review.contact.id)}
+                  className="text-blue hover:text-navy"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open the contact record
+                </a>
+              </dd>
+            </div>
+          ) : (
+            <div>
+              <dt className="text-muted">HubSpot</dt>
+              <dd>This lead is still only in the queue. Approval creates or updates the contact.</dd>
+            </div>
+          )}
           <div>
             <dt className="text-muted">Lifecycle</dt>
             <dd>{review.context.lifecycleStage || "lead"}</dd>

@@ -1,5 +1,6 @@
 import { decisionLabel } from "@/lib/handoff";
 import type { SalesItem } from "@/lib/handoffs";
+import { hubSpotContactUrl, hubSpotDealUrl } from "@/lib/hubspot-links";
 import { bandLabel } from "@/lib/score";
 
 const timeFormat = new Intl.DateTimeFormat("en-US", {
@@ -60,12 +61,38 @@ export function SalesQueue({ items }: { items: SalesItem[] }) {
             </div>
             <div>
               <dt className="text-muted">Deal</dt>
-              <dd>{item.hubspotDealId ? item.hubspotDealId : "Not created"}</dd>
+              <dd>
+                {item.hubspotDealId ? (
+                  <a
+                    href={hubSpotDealUrl(item.hubspotDealId)}
+                    className="text-blue hover:text-navy"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open in HubSpot
+                  </a>
+                ) : (
+                  "Not created"
+                )}
+              </dd>
             </div>
           </dl>
           <p className="mt-4 text-xs text-muted">
             Approved {item.approvedAt ? timeFormat.format(new Date(item.approvedAt)) : ""}
             {item.slaDueAt ? ` · due ${timeFormat.format(new Date(item.slaDueAt))}` : ""}
+            {item.hubspotContactId ? (
+              <>
+                {" · "}
+                <a
+                  href={hubSpotContactUrl(item.hubspotContactId)}
+                  className="text-blue hover:text-navy"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Contact in HubSpot
+                </a>
+              </>
+            ) : null}
           </p>
         </li>
       ))}

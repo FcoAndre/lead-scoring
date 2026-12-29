@@ -22,8 +22,8 @@ export default async function SalesPage() {
           SQL queue
         </h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-muted">
-          Each approved SQL lead carries the handoff note, the first question, and a 4-hour clock
-          for the first sales touch.
+          Each approved SQL lead carries the handoff note, the first question, the HubSpot deal,
+          and a 4-hour clock for the first sales touch. HubSpot stays the official record.
         </p>
         {result.ok ? (
           <SalesQueue items={result.items} />

@@ -25,6 +25,38 @@ export default async function HandoffPage() {
           Scoring ranks the request. This desk decides the next HubSpot stage. A proposal is
           prepared, a person approves it, and only then does the CRM change.
         </p>
+        <ol className="mt-8 grid gap-3 sm:grid-cols-3">
+          <li className="rounded-xl border border-line bg-card p-4">
+            <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">01 Hub</p>
+            <p className="mt-2 text-sm leading-6 text-foreground">
+              Read the score, the title, the budget, and the problem.
+            </p>
+          </li>
+          <li className="rounded-xl border border-line bg-card p-4">
+            <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">02 Review</p>
+            <p className="mt-2 text-sm leading-6 text-foreground">
+              Choose nurture, MQL, SQL, or unqualified. Change the proposal if needed.
+            </p>
+          </li>
+          <li className="rounded-xl border border-line bg-card p-4">
+            <p className="text-xs font-semibold tracking-[0.16em] text-blue uppercase">03 HubSpot</p>
+            <p className="mt-2 text-sm leading-6 text-foreground">
+              Approval writes lifecycle, lead status, a note, and a deal for SQL.
+            </p>
+          </li>
+        </ol>
+        <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+          <div className="rounded-xl border border-line p-4">
+            <dt className="font-medium text-navy">MQL</dt>
+            <dd className="mt-1 leading-6 text-muted">Score 40+, and a problem in at least one sentence.</dd>
+          </div>
+          <div className="rounded-xl border border-line p-4">
+            <dt className="font-medium text-navy">SQL</dt>
+            <dd className="mt-1 leading-6 text-muted">
+              Score 70+, defined budget, a title that can influence budget, and a clear problem.
+            </dd>
+          </div>
+        </dl>
         {result.ok ? (
           <>
             {result.notice ? <p className="mt-6 text-sm text-muted">{result.notice}</p> : null}

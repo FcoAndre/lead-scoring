@@ -27,12 +27,12 @@ const pages = [
   {
     href: "/handoff",
     title: "Handoff",
-    text: "Review each lead, then qualify it or pass it to sales.",
+    text: "Review the lead, then choose nurture, MQL, or SQL. HubSpot keeps the record.",
   },
   {
     href: "/sales",
     title: "Sales",
-    text: "Approved SQL leads, with the brief and the first-touch SLA.",
+    text: "Approved SQL leads, with the brief, the HubSpot deal, and the first-touch SLA.",
   },
   {
     href: "/formbuilder",
