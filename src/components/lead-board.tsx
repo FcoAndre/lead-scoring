@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ScoreFactors } from "@/components/score-detail";
+import { StartLeadRunButton } from "@/components/start-lead-run-button";
 import { budgetLabel, companySizeLabel } from "@/lib/lead";
 import { bandLabel, type ScoredLead } from "@/lib/score";
 
@@ -79,9 +80,12 @@ export function LeadBoard({ leads }: { leads: ScoredLead[] }) {
               <ScoreFactors score={lead} />
             </div>
 
-            <p className="mt-4 text-xs text-muted">
-              Validation passed · {timeFormat.format(new Date(lead.createdAt))}
-            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted">
+                Validation passed · {timeFormat.format(new Date(lead.createdAt))}
+              </p>
+              <StartLeadRunButton leadId={lead.id} />
+            </div>
           </li>
         ))}
       </ol>

@@ -25,6 +25,11 @@ const pages = [
     text: "Leads sorted by score, from hot to cold.",
   },
   {
+    href: "/email",
+    title: "Email",
+    text: "Write the goal, then review the agent plan and the draft.",
+  },
+  {
     href: "/handoff",
     title: "Handoff",
     text: "Review the lead, then choose nurture, MQL, or SQL. HubSpot keeps the record.",
