@@ -15,7 +15,13 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeStyle: "short",
 });
 
-export function LeadBoard({ leads }: { leads: ScoredLead[] }) {
+export function LeadBoard({
+  leads,
+  canStartEmail = false,
+}: {
+  leads: ScoredLead[];
+  canStartEmail?: boolean;
+}) {
   if (leads.length === 0) {
     return (
       <section className="mt-10 rounded-xl border border-line bg-card p-6 sm:p-8">
@@ -116,7 +122,7 @@ export function LeadBoard({ leads }: { leads: ScoredLead[] }) {
               <p className="text-xs text-muted">
                 Validation passed · {timeFormat.format(new Date(lead.createdAt))}
               </p>
-              <StartLeadRunButton leadId={lead.id} />
+              {canStartEmail ? <StartLeadRunButton leadId={lead.id} /> : null}
             </div>
           </li>
         ))}

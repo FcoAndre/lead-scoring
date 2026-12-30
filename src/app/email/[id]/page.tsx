@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { EmailWorkbench } from "@/components/email-workbench";
 import { SiteHeader } from "@/components/site-header";
+import { requireModule } from "@/lib/access";
 import { getEmailRun } from "@/lib/email-runs";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function EmailRunPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireModule("email");
   const { id } = await params;
   const result = await getEmailRun(id);
 

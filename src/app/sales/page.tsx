@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SalesQueue } from "@/components/sales-queue";
 import { SiteHeader } from "@/components/site-header";
+import { requireModule } from "@/lib/access";
 import { listSalesHandoffs } from "@/lib/handoffs";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function SalesPage() {
+  await requireModule("sales");
   const result = await listSalesHandoffs();
 
   return (

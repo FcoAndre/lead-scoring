@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FormEditor } from "@/components/form-editor";
 import { SiteHeader } from "@/components/site-header";
 import { parseFormStep } from "@/lib/form";
+import { requireModule } from "@/lib/access";
 import { getForm, listSubmissions } from "@/lib/forms";
 import { listHubSpotContactFields } from "@/lib/hubspot";
 
@@ -26,6 +27,7 @@ export default async function FormEditorPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ step?: string | string[] }>;
 }) {
+  await requireModule("formbuilder");
   const { id } = await params;
   const { step } = await searchParams;
   const result = await getForm(id);

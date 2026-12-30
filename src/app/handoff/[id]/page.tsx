@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HandoffReview } from "@/components/handoff-review";
 import { SiteHeader } from "@/components/site-header";
+import { requireModule } from "@/lib/access";
 import { getHandoffReview } from "@/lib/handoffs";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function HandoffReviewPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireModule("handoff");
   const { id } = await params;
   const result = await getHandoffReview(id);
 

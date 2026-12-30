@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { LeadBoard } from "@/components/lead-board";
 import { SiteHeader } from "@/components/site-header";
+import { requireModule } from "@/lib/access";
+import { hasModule } from "@/lib/modules";
 import { listLeads } from "@/lib/leads";
 
 export const metadata: Metadata = {
@@ -11,6 +13,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function QueuePage() {
+  const user = await requireModule("queue");
   const result = await listLeads();
 
   return (
@@ -27,7 +30,7 @@ export default async function QueuePage() {
           revenue raise the score.
         </p>
         {result.ok ? (
-          <LeadBoard leads={result.leads} />
+          <LeadBoard leads={result.leads} canStartEmail={hasModule(user, "email")} />
         ) : (
           <p className="mt-8 text-sm text-danger">{result.message}</p>
         )}

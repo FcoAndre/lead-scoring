@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CreateFormButton } from "@/components/create-form-button";
 import { FormList } from "@/components/form-list";
 import { SiteHeader } from "@/components/site-header";
+import { requireModule } from "@/lib/access";
 import { listForms } from "@/lib/forms";
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function FormBuilderPage() {
+  await requireModule("formbuilder");
   const result = await listForms();
 
   return (

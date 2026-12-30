@@ -6,6 +6,7 @@ import { getFormBySlug } from "@/lib/forms";
 
 export const instant = false;
 
+
 export async function generateMetadata({
   params,
 }: {

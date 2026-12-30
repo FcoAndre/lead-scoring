@@ -22,7 +22,8 @@ import {
   type HubSpotHandoffContact,
 } from "@/lib/hubspot";
 import { leadSelect, toScoredLead, type LeadRow } from "@/lib/lead-row";
-import { createSupabase } from "@/lib/supabase";
+import { assertModule } from "@/lib/access";
+import { createSessionSupabase } from "@/lib/supabase/server";
 import { scoreLead, type Band, type ScoredLead } from "@/lib/score";
 
 export type HandoffStatus = "pending" | "approved" | "returned";
@@ -158,7 +159,7 @@ function contextFromContact(contact: HubSpotHandoffContact, lead?: ScoredLead): 
 }
 
 async function latestLeadsByEmail() {
-  const supabase = createSupabase();
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase
     .from("leads")
     .select(leadSelect)
@@ -175,7 +176,7 @@ async function latestLeadsByEmail() {
 }
 
 async function listOpenHandoffs() {
-  const supabase = createSupabase();
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase
     .from("handoffs")
     .select(
@@ -197,6 +198,9 @@ function approvedEmails(rows: HandoffRecord[]) {
 export async function listHandoffInbox(): Promise<
   { ok: true; items: InboxItem[]; notice?: string } | { ok: false; message: string }
 > {
+  const access = await assertModule("handoff");
+  if (!access.ok) return access;
+
   try {
     const [leadsResult, handoffsResult, contactsResult] = await Promise.all([
       latestLeadsByEmail(),
@@ -264,7 +268,7 @@ export async function listHandoffInbox(): Promise<
 }
 
 async function loadLeadById(id: string) {
-  const supabase = createSupabase();
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase
     .from("leads")
     .select(leadSelect)
@@ -278,6 +282,9 @@ async function loadLeadById(id: string) {
 export async function getHandoffReview(
   key: string,
 ): Promise<{ ok: true; review: ReviewPayload } | { ok: false; message: string }> {
+  const access = await assertModule("handoff");
+  if (!access.ok) return access;
+
   try {
     const leadsResult = await latestLeadsByEmail();
     if (!leadsResult.ok) return leadsResult;
@@ -362,6 +369,9 @@ export async function approveHandoff(input: {
   decision: unknown;
   reviewerNote?: string;
 }): Promise<{ ok: true; warning?: string } | { ok: false; message: string }> {
+  const access = await assertModule("handoff");
+  if (!access.ok) return access;
+
   const loaded = await getHandoffReview(input.key);
   if (!loaded.ok) return loaded;
 
@@ -399,7 +409,7 @@ export async function approveHandoff(input: {
     decision.slaHours > 0 ? new Date(Date.now() + decision.slaHours * 60 * 60 * 1000).toISOString() : null;
 
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const row = {
       email: loaded.review.context.email,
       hubspot_contact_id: contactId,
@@ -443,11 +453,14 @@ export async function approveHandoff(input: {
 export async function returnHandoff(
   key: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  const access = await assertModule("handoff");
+  if (!access.ok) return access;
+
   const loaded = await getHandoffReview(key);
   if (!loaded.ok) return loaded;
 
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const row = {
       email: loaded.review.context.email,
       hubspot_contact_id: loaded.review.contact?.id ?? null,
@@ -493,8 +506,11 @@ export type SalesItem = HandoffRecord & {
 export async function listSalesHandoffs(): Promise<
   { ok: true; items: SalesItem[] } | { ok: false; message: string }
 > {
+  const access = await assertModule("sales");
+  if (!access.ok) return access;
+
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const { data, error } = await supabase
       .from("handoffs")
       .select(

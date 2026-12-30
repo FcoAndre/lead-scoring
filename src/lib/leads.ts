@@ -10,7 +10,9 @@ import {
   type LeadErrors,
 } from "@/lib/lead";
 import { leadSelect, toScoredLead, type LeadRow } from "@/lib/lead-row";
-import { createSupabase } from "@/lib/supabase";
+import { assertAnyModule } from "@/lib/access";
+import { createPublicSupabase } from "@/lib/supabase";
+import { createSessionSupabase } from "@/lib/supabase/server";
 import { scoreLead, type ScoredLead } from "@/lib/score";
 
 export type SubmitResult =
@@ -25,31 +27,40 @@ async function saveLead(
   if (!result.ok) return result;
 
   const score = scoreLead(result.lead);
-  const supabase = createSupabase();
-  const { data, error } = await supabase
-    .from("leads")
-    .insert({
-      name: result.lead.name,
-      email: result.lead.email,
-      company: result.lead.company,
-      role: result.lead.role,
-      company_size: result.lead.companySize,
-      budget: result.lead.budget,
-      need: result.lead.need,
-      score: score.score,
-      band: score.band,
-      explanation: score.explanation,
-      factors: score.factors,
-      ...extra,
-    })
-    .select(leadSelect)
-    .single();
+  const supabase = createPublicSupabase();
+  const id = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  const { error } = await supabase.from("leads").insert({
+    id,
+    created_at: createdAt,
+    name: result.lead.name,
+    email: result.lead.email,
+    company: result.lead.company,
+    role: result.lead.role,
+    company_size: result.lead.companySize,
+    budget: result.lead.budget,
+    need: result.lead.need,
+    score: score.score,
+    band: score.band,
+    explanation: score.explanation,
+    factors: score.factors,
+    ...extra,
+  });
 
-  if (error || !data) {
+  if (error) {
     return { ok: false, message: "Could not save this lead. Try again." };
   }
 
-  return { ok: true, lead: toScoredLead(data as LeadRow) };
+  return {
+    ok: true,
+    lead: {
+      ...draft,
+      ...result.lead,
+      id,
+      createdAt,
+      ...score,
+    },
+  };
 }
 
 export async function submitLead(draft: LeadDraft): Promise<SubmitResult> {
@@ -94,7 +105,10 @@ export async function submitHubSpotLead(draft: Form2Draft): Promise<SubmitResult
 export async function listLeads(): Promise<
   { ok: true; leads: ScoredLead[] } | { ok: false; message: string }
 > {
-  const supabase = createSupabase();
+  const access = await assertAnyModule(["queue", "email", "handoff", "sales"]);
+  if (!access.ok) return access;
+
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase
     .from("leads")
     .select(leadSelect)
@@ -111,7 +125,10 @@ export async function listLeads(): Promise<
 export async function getLead(
   id: string,
 ): Promise<{ ok: true; lead: ScoredLead } | { ok: false; message: string }> {
-  const supabase = createSupabase();
+  const access = await assertAnyModule(["queue", "email", "handoff", "sales"]);
+  if (!access.ok) return access;
+
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase
     .from("leads")
     .select(leadSelect)

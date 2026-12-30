@@ -18,8 +18,10 @@ import {
   type FormErrors,
   type FormSubmission,
 } from "@/lib/form";
+import { assertModule } from "@/lib/access";
 import { upsertHubSpotProperties } from "@/lib/hubspot";
-import { createSupabase } from "@/lib/supabase";
+import { createPublicSupabase } from "@/lib/supabase";
+import { createSessionSupabase } from "@/lib/supabase/server";
 
 type FormRow = {
   id: string;
@@ -86,7 +88,7 @@ function revalidateForm(form: FormDefinition) {
 }
 
 async function uniqueSlug(base: string, ignoreId?: string) {
-  const supabase = createSupabase();
+  const supabase = await createSessionSupabase();
   const root = slugify(base) || "untitled-form";
   let slug = root;
   let suffix = 2;
@@ -104,8 +106,11 @@ async function uniqueSlug(base: string, ignoreId?: string) {
 export async function listForms(): Promise<
   { ok: true; forms: FormDefinition[] } | { ok: false; message: string }
 > {
+  const access = await assertModule("formbuilder");
+  if (!access.ok) return access;
+
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const { data, error } = await supabase
       .from("forms")
       .select(formColumns)
@@ -124,8 +129,11 @@ export async function listForms(): Promise<
 export async function getForm(
   id: string,
 ): Promise<{ ok: true; form: FormDefinition } | { ok: false; message: string }> {
+  const access = await assertModule("formbuilder");
+  if (!access.ok) return access;
+
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const { data, error } = await supabase
       .from("forms")
       .select(formColumns)
@@ -144,7 +152,7 @@ export async function getFormBySlug(
   slug: string,
 ): Promise<{ ok: true; form: FormDefinition } | { ok: false; message: string }> {
   try {
-    const supabase = createSupabase();
+    const supabase = createPublicSupabase();
     const { data, error } = await supabase
       .from("forms")
       .select(formColumns)
@@ -163,8 +171,11 @@ export async function getFormBySlug(
 export async function listSubmissions(
   formId: string,
 ): Promise<{ ok: true; submissions: FormSubmission[] } | { ok: false; message: string }> {
+  const access = await assertModule("formbuilder");
+  if (!access.ok) return access;
+
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const { data, error } = await supabase
       .from("form_submissions")
       .select("id, created_at, answers")
@@ -182,6 +193,9 @@ export async function listSubmissions(
 }
 
 export async function createForm(): Promise<FormSaveResult> {
+  const access = await assertModule("formbuilder");
+  if (!access.ok) return access;
+
   const draft = defaultFormDraft();
   const checked = validateFormDraft(draft);
   if (!checked.ok) return checked;
@@ -190,7 +204,7 @@ export async function createForm(): Promise<FormSaveResult> {
   if (!slug.ok) return slug;
 
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const { data, error } = await supabase
       .from("forms")
       .insert({
@@ -219,6 +233,9 @@ export async function updateFormDetails(
   id: string,
   draft: Pick<FormDraft, "title" | "slug" | "description">,
 ): Promise<FormSaveResult> {
+  const access = await assertModule("formbuilder");
+  if (!access.ok) return access;
+
   const checked = validateFormDetails(draft);
   if (!checked.ok) return checked;
 
@@ -226,7 +243,7 @@ export async function updateFormDetails(
   if (!slug.ok) return slug;
 
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const { data, error } = await supabase
       .from("forms")
       .update({
@@ -251,6 +268,9 @@ export async function updateFormDetails(
 }
 
 export async function updateForm(id: string, draft: FormDraft): Promise<FormSaveResult> {
+  const access = await assertModule("formbuilder");
+  if (!access.ok) return access;
+
   const checked = validateFormDraft(withPublishedName(draft));
   if (!checked.ok) return checked;
 
@@ -258,7 +278,7 @@ export async function updateForm(id: string, draft: FormDraft): Promise<FormSave
   if (!slug.ok) return slug;
 
   try {
-    const supabase = createSupabase();
+    const supabase = await createSessionSupabase();
     const { data, error } = await supabase
       .from("forms")
       .update({
@@ -310,7 +330,7 @@ export async function submitForm(
   }
 
   try {
-    const supabase = createSupabase();
+    const supabase = createPublicSupabase();
     const { error } = await supabase.from("form_submissions").insert({
       form_id: loaded.form.id,
       answers: checked.answers,

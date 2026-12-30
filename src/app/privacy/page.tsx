@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: "How FAS Digital Marketing uses a conversation request.",
 };
 
+export const instant = false;
+
 export default function PrivacyPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 py-8 sm:px-8 sm:py-12">
