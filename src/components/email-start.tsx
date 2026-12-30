@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useLayoutEffect, useState } from "react";
 import { StartLeadRunButton } from "@/components/start-lead-run-button";
 import { startBriefRun, type EmailRunListItem } from "@/lib/email-runs";
 import { bandLabel, type ScoredLead } from "@/lib/score";
@@ -33,6 +33,12 @@ export function EmailStart({
   const [brief, setBrief] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  useLayoutEffect(() => {
+    return () => {
+      setPending(false);
+    };
+  }, []);
 
   async function onBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
