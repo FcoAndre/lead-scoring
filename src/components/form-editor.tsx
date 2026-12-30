@@ -333,10 +333,24 @@ export function FormEditor({
                 >
                   Add field
                 </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    update("fields", [
+                      ...draft.fields,
+                      newField({ label: "Hidden field", type: "hidden", required: false }),
+                    ])
+                  }
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-line-strong bg-white px-3 text-sm font-medium text-navy transition hover:border-navy"
+                >
+                  Add hidden field
+                </button>
               </div>
             </div>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Choose the fields for this form, then drag a field to change its order.
+              Choose the fields for this form, then drag a field to change its order. Use Add hidden
+              field for a value that is saved with every response and not shown to the visitor. You can
+              also set Type to Hidden on an existing field.
             </p>
             {crmError ? <p className="mt-2 text-sm text-danger">{crmError}</p> : null}
             {crmFields.length > 0 ? (
