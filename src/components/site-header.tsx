@@ -1,7 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
+import { getPortalUser } from "@/lib/access";
+import { canManageUsers, hasModule, modulePaths, portalModules } from "@/lib/modules";
+import { signOut } from "@/lib/auth-actions";
 
-export function SiteHeader({
+const moduleNav = {
+  queue: "Queue",
+  email: "Email",
+  handoff: "Handoff",
+  sales: "Sales",
+  formbuilder: "Form builder",
+} as const;
+
+export async function SiteHeader({
   current,
 }: {
   current:
@@ -13,14 +25,17 @@ export function SiteHeader({
     | "handoff"
     | "sales"
     | "email"
+    | "users"
     | "public";
 }) {
+  await connection();
+  const user = await getPortalUser();
   const linkClass = (active: boolean) =>
     active ? "font-medium text-navy" : "text-muted hover:text-navy";
 
   return (
     <header className="flex items-center justify-between gap-6">
-      <Link href="/" className="flex items-center gap-3">
+      <Link href={user ? "/" : "/login"} className="flex items-center gap-3">
         <Image
           src="/brand/logo-primary.png"
           alt=""
@@ -37,27 +52,35 @@ export function SiteHeader({
         </span>
       </Link>
       <nav className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 text-sm">
-        <Link href="/form" className={linkClass(current === "form")}>
-          Form
-        </Link>
-        <Link href="/form2" className={linkClass(current === "form2")}>
-          Form 2
-        </Link>
-        <Link href="/queue" className={linkClass(current === "queue")}>
-          Queue
-        </Link>
-        <Link href="/email" className={linkClass(current === "email")}>
-          Email
-        </Link>
-        <Link href="/handoff" className={linkClass(current === "handoff")}>
-          Handoff
-        </Link>
-        <Link href="/sales" className={linkClass(current === "sales")}>
-          Sales
-        </Link>
-        <Link href="/formbuilder" className={linkClass(current === "formbuilder")}>
-          Form builder
-        </Link>
+        {user ? (
+          <>
+            {portalModules
+              .filter((module) => hasModule(user, module))
+              .map((module) => (
+                <Link
+                  key={module}
+                  href={modulePaths[module]}
+                  className={linkClass(current === module)}
+                >
+                  {moduleNav[module]}
+                </Link>
+              ))}
+            {canManageUsers(user) ? (
+              <Link href="/users" className={linkClass(current === "users")}>
+                Users
+              </Link>
+            ) : null}
+            <form action={signOut}>
+              <button type="submit" className="text-muted hover:text-navy">
+                Sign out
+              </button>
+            </form>
+          </>
+        ) : (
+          <Link href="/login" className={linkClass(false)}>
+            Sign in
+          </Link>
+        )}
       </nav>
     </header>
   );

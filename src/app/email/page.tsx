@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { EmailStart } from "@/components/email-start";
 import { SiteHeader } from "@/components/site-header";
+import { requireModule } from "@/lib/access";
 import { listEmailRuns } from "@/lib/email-runs";
 import { listLeads } from "@/lib/leads";
 
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function EmailPage() {
+  await requireModule("email");
   const [leads, runs] = await Promise.all([listLeads(), listEmailRuns()]);
 
   return (

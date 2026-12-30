@@ -22,6 +22,8 @@ const signals = [
   },
 ];
 
+export const instant = false;
+
 export default function FormPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-8 sm:px-8 sm:py-12">

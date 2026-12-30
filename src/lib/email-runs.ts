@@ -10,8 +10,9 @@ import {
   type ProposalSource,
 } from "@/lib/email-agent";
 import { proposeEmailForReview } from "@/lib/email-model";
+import { assertModule } from "@/lib/access";
 import { getLead } from "@/lib/leads";
-import { createSupabase } from "@/lib/supabase";
+import { createSessionSupabase } from "@/lib/supabase/server";
 
 export type EmailRunStatus = "draft" | "approved";
 
@@ -90,7 +91,7 @@ async function insertRun(input: {
   proposal: EmailProposal;
   proposalSource: ProposalSource;
 }) {
-  const supabase = createSupabase();
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase
     .from("email_runs")
     .insert({
@@ -115,6 +116,9 @@ async function insertRun(input: {
 }
 
 export async function startLeadRun(leadId: string): Promise<{ ok: false; message: string } | never> {
+  const access = await assertModule("email");
+  if (!access.ok) return access;
+
   const leadResult = await getLead(leadId);
   if (!leadResult.ok) return leadResult;
 
@@ -139,6 +143,9 @@ export async function startLeadRun(leadId: string): Promise<{ ok: false; message
 export async function startBriefRun(
   brief: string,
 ): Promise<{ ok: false; message: string } | never> {
+  const access = await assertModule("email");
+  if (!access.ok) return access;
+
   const text = brief.trim();
   if (text.length < 2) {
     return { ok: false, message: "Write the result you want this email to achieve." };
@@ -161,7 +168,10 @@ export async function startBriefRun(
 export async function listEmailRuns(): Promise<
   { ok: true; runs: EmailRunListItem[] } | { ok: false; message: string }
 > {
-  const supabase = createSupabase();
+  const access = await assertModule("email");
+  if (!access.ok) return access;
+
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase
     .from("email_runs")
     .select(runColumns)
@@ -194,7 +204,10 @@ export async function listEmailRuns(): Promise<
 export async function getEmailRun(
   id: string,
 ): Promise<{ ok: true; run: EmailRun } | { ok: false; message: string }> {
-  const supabase = createSupabase();
+  const access = await assertModule("email");
+  if (!access.ok) return access;
+
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase.from("email_runs").select(runColumns).eq("id", id).maybeSingle();
 
   if (error || !data) {
@@ -210,7 +223,7 @@ async function updateRun(
   id: string,
   patch: Record<string, unknown>,
 ): Promise<{ ok: true; run: EmailRun } | { ok: false; message: string }> {
-  const supabase = createSupabase();
+  const supabase = await createSessionSupabase();
   const { data, error } = await supabase
     .from("email_runs")
     .update(patch)

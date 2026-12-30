@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HandoffInbox } from "@/components/handoff-inbox";
 import { SiteHeader } from "@/components/site-header";
+import { requireModule } from "@/lib/access";
 import { listHandoffInbox } from "@/lib/handoffs";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function HandoffPage() {
+  await requireModule("handoff");
   const result = await listHandoffInbox();
 
   return (
