@@ -258,6 +258,9 @@ export function EmailWorkbench({ run }: { run: EmailRun }) {
           >
             {pending === "revise" ? "Revising…" : "Revise the draft"}
           </button>
+          {run.revisionNote ? (
+            <p className="mt-3 text-sm leading-6 text-muted">Last revision: {run.revisionNote}</p>
+          ) : null}
         </section>
       ) : null}
 

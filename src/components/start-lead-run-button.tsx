@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { startLeadRun } from "@/lib/email-runs";
 
 export function StartLeadRunButton({
@@ -12,6 +12,12 @@ export function StartLeadRunButton({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    return () => {
+      setPending(false);
+    };
+  }, []);
 
   async function onClick() {
     setPending(true);

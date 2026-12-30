@@ -532,10 +532,51 @@ export function proposeEmail(context: EmailContext): EmailProposal {
 }
 
 function shortenBody(body: string) {
+  const withoutQuote = body.replace(/\s*You wrote: "[^"]*"/, "");
+  if (withoutQuote !== body) {
+    return withoutQuote.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  const paragraphs = body.split(/\n\n+/).map((part) => part.trim()).filter(Boolean);
+  if (paragraphs.length > 3) {
+    const signoff = paragraphs[paragraphs.length - 1];
+    const kept = paragraphs.slice(0, -1);
+    const dropAt = kept.length > 2 ? kept.length - 2 : 1;
+    kept.splice(dropAt, 1);
+    return [...kept, signoff].join("\n\n");
+  }
+
   const lines = body.split("\n");
-  if (lines.length <= 8) return body;
-  const kept = [lines[0], "", ...lines.slice(2, 6), "", lines[lines.length - 2], lines[lines.length - 1]];
-  return kept.join("\n").replace(/\n{3,}/g, "\n\n");
+  if (lines.length > 8) {
+    const kept = [lines[0], "", ...lines.slice(2, 6), "", lines[lines.length - 2], lines[lines.length - 1]];
+    return kept.join("\n").replace(/\n{3,}/g, "\n\n");
+  }
+
+  return body;
+}
+
+function insertBeforeSignoff(body: string, sentence: string) {
+  const clean = sentence.trim();
+  if (!clean || body.includes(clean)) return body;
+
+  const signoff = "\nFrancisco\n";
+  if (body.includes(signoff)) return body.replace(signoff, `\n${clean}\n${signoff}`);
+  return `${body.trim()}\n\n${clean}`;
+}
+
+function recipientSentence(instruction: string) {
+  let text = instruction.trim().replace(/\s+/g, " ");
+  text = text.replace(/^(please|can you|could you)\s+/i, "");
+  text = text.replace(/^(wish them|tell them|let them know(?: that)?|mention(?: that)?)\s+/i, "");
+  text = text.replace(/\s+on the (?:message|email|draft)\.?$/i, "");
+  if (!text || /^(make it|make this|be more|be less)\b/i.test(text)) return "";
+  text = text.charAt(0).toUpperCase() + text.slice(1);
+  if (!/[.!?]$/.test(text)) text += ".";
+  return text;
+}
+
+function draftSignature(emails: EmailDraft[]) {
+  return emails.map((email) => `${email.subject}\n${email.preview}\n${email.body}\n${email.cta}`).join("\n---\n");
 }
 
 function softenCta(cta: string) {
@@ -551,30 +592,57 @@ function hardenCta(cta: string) {
 
 export function reviseEmail(proposal: EmailProposal, instruction: string): EmailProposal {
   const text = normalize(instruction);
+  const wantsShorter = mentions(text, ["shorter", "short", "brief", "concise"]);
+  const wantsSofter = mentions(text, ["salesy", "softer", "soft", "gentle", "lighter"]);
+  const wantsDirect = mentions(text, ["direct", "stronger", "harder"]);
+  const wantsHoliday = mentions(text, ["holiday", "holidays", "holliday", "hollidays"]);
+  const wantsNextWeek = /\bnext week\b/.test(text);
+
   const emails = proposal.emails.map((email) => {
     let next = { ...email };
-    if (mentions(text, ["shorter", "short", "brief", "concise"])) {
-      next = { ...next, body: shortenBody(next.body), preview: clip(next.preview, 60) };
+    if (wantsShorter) {
+      next = {
+        ...next,
+        body: shortenBody(next.body),
+        preview: clip(next.preview, 60),
+        subject: clip(next.subject, 48),
+      };
     }
-    if (mentions(text, ["salesy", "softer", "soft", "gentle", "lighter"])) {
+    if (wantsSofter) {
       next = { ...next, cta: softenCta(next.cta) };
     }
-    if (mentions(text, ["direct", "stronger", "harder"])) {
+    if (wantsDirect) {
       next = { ...next, cta: hardenCta(next.cta) };
+    }
+    if (wantsNextWeek) {
+      const body = next.body.replace(/\bthis week\b/gi, "next week");
+      next = {
+        ...next,
+        body: /\bnext week\b/i.test(body) ? body : insertBeforeSignoff(body, "We can make this next week."),
+        cta: next.cta.replace(/\bthis week\b/gi, "next week"),
+      };
+    }
+    if (wantsHoliday) {
+      next = { ...next, body: insertBeforeSignoff(next.body, "Happy holidays.") };
     }
     return next;
   });
 
+  const changed = draftSignature(emails) !== draftSignature(proposal.emails);
+  const rewritten = changed
+    ? emails
+    : emails.map((email) => ({
+        ...email,
+        body: insertBeforeSignoff(email.body, recipientSentence(instruction)),
+      }));
+
+  const previousReasons = proposal.reasons.filter((reason) => !reason.startsWith("Revision requested:"));
   const revised: Omit<EmailProposal, "checks"> = {
     ...proposal,
-    emails,
-    cta: emails[0]?.cta ?? proposal.cta,
-    reasons: [...proposal.reasons, `Revision requested: ${clip(instruction, 120)}`].slice(0, 6),
-    tone: mentions(text, ["softer", "soft", "gentle", "salesy"])
-      ? "Softer"
-      : mentions(text, ["direct", "stronger"])
-        ? "Direct"
-        : proposal.tone,
+    emails: rewritten,
+    cta: rewritten[0]?.cta ?? proposal.cta,
+    reasons: [...previousReasons, `Revision requested: ${clip(instruction, 120)}`].slice(-6),
+    tone: wantsSofter ? "Softer" : wantsDirect ? "Direct" : proposal.tone,
   };
 
   return withChecks(revised);
